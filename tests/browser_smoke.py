@@ -1,6 +1,7 @@
 """Testa o site estático em Chromium via Playwright, com ou sem servidor."""
 import os
 import re
+import subprocess
 import sys
 from pathlib import Path
 from urllib.parse import parse_qs, unquote, urljoin, urlsplit
@@ -9,7 +10,8 @@ from playwright.sync_api import expect, sync_playwright
 
 
 OFFLINE_BASE = "https://power-test.invalid/site-da-powerbaterias/"
-DIST = Path(__file__).resolve().parents[1] / "dist"
+ROOT = Path(__file__).resolve().parents[1]
+DIST = ROOT / "dist"
 MIME = {
     ".html": "text/html; charset=utf-8",
     ".js": "text/javascript; charset=utf-8",
@@ -25,6 +27,10 @@ MIME = {
 }
 VIDEO_EXTENSIONS = {".mp4", ".webm"}
 WIDTHS = (320, 375, 390, 430, 768, 1024, 1440, 1920, 2560)
+HERO_VIEWPORTS = (
+    (1920, 1080, False), (1440, 900, False), (1366, 768, False),
+    (768, 1024, True), (390, 844, True), (360, 800, True),
+)
 ROUTES = (
     "",
     "power-garage.html",
@@ -216,6 +222,103 @@ def test_navigation(page, base):
 
 def is_video_url(url):
     return Path(urlsplit(url).path).suffix in VIDEO_EXTENSIONS
+
+
+def hero_video_configured():
+    mode = subprocess.check_output(
+        ["node", "--input-type=module", "-e",
+         "import { site } from './src/config.mjs'; console.log(Boolean(site.heroVideo?.webm || site.heroVideo?.mp4))"],
+        cwd=ROOT,
+        text=True,
+    )
+    return mode.strip() == "true"
+
+
+def test_static_hero(browser, base, offline, screenshots):
+    posters = {}
+    for width, height, touch in HERO_VIEWPORTS:
+        context = browser.new_context(
+            viewport={"width": width, "height": height},
+            is_mobile=touch, has_touch=touch, reduced_motion="no-preference",
+        )
+        if offline:
+            install_offline_fixture(context)
+        page = context.new_page()
+        unexpected_requests = []
+        errors = []
+        page.on("pageerror", lambda error: errors.append(str(error)))
+        page.on("console", lambda message: errors.append(message.text) if message.type == "error" else None)
+
+        def check_request(request):
+            suffix = Path(urlsplit(request.url).path).suffix
+            if request.resource_type == "media" or suffix in VIDEO_EXTENSIONS | {".glb", ".gltf"}:
+                unexpected_requests.append(request.url)
+
+        page.on("request", check_request)
+        page.goto(base, wait_until="networkidle")
+        page.evaluate("document.fonts.ready")
+        hero = page.locator(".hero")
+        expect(hero.locator("video, canvas, [data-film-play], [data-film-replay]")).to_have_count(0)
+        heading = hero.get_by_role(
+            "heading", level=1, name=re.compile(r"^Seu carro\s+não pode parar\.$", re.I),
+        )
+        kicker = hero.get_by_text(re.compile(r"^Power Baterias · Samambaia Norte / DF$", re.I))
+        intro = hero.get_by_text(
+            "Energia, confiança e atendimento especializado para manter você sempre em movimento.", exact=True,
+        )
+        garage = hero.get_by_role("link", name="Encontrar minha bateria", exact=True)
+        sos = hero.get_by_role("link", name="Meu carro não liga", exact=True)
+        expect(garage).to_have_attribute("href", re.compile(r"(?:^|/)power-garage\.html$"))
+        expect(sos).to_have_attribute("href", re.compile(r"(?:^|/)power-sos\.html$"))
+
+        poster = hero.get_by_role("img", name=re.compile(r"^BMW preta"))
+        expect(poster).to_have_js_property("complete", True)
+        assert poster.evaluate("image => image.naturalWidth > 0"), f"{width}×{height}: o poster falhou."
+        posters[width] = poster.evaluate("image => image.currentSrc")
+        assert page.evaluate("document.documentElement.scrollWidth - document.documentElement.clientWidth <= 1")
+        assert not unexpected_requests, unexpected_requests
+
+        boxes = []
+        for element in (kicker, heading, intro, garage, sos):
+            expect(element).to_be_visible()
+            box = element.bounding_box()
+            assert box and box["x"] >= 0 and box["x"] + box["width"] <= width + 1, box
+            assert box["y"] >= 0 and box["y"] + box["height"] <= height + 1, box
+            assert element.evaluate("element => element.scrollWidth <= element.clientWidth + 1")
+            boxes.append(box)
+        for index, first in enumerate(boxes):
+            for second in boxes[index + 1:]:
+                overlap_x = min(first["x"] + first["width"], second["x"] + second["width"]) - max(first["x"], second["x"])
+                overlap_y = min(first["y"] + first["height"], second["y"] + second["height"]) - max(first["y"], second["y"])
+                assert overlap_x <= 1 or overlap_y <= 1, f"{width}×{height}: texto ou botão sobreposto."
+        if touch:
+            assert all(box["width"] >= 44 and box["height"] >= 44 for box in boxes[-2:]), boxes[-2:]
+        garage.click(trial=True)
+        sos.click(trial=True)
+        page.mouse.move(width - 2, 2)
+        if screenshots:
+            page.evaluate("scrollTo({top: 0, behavior: 'instant'})")
+            page.screenshot(path=str(Path(screenshots) / f"power-gate1-{width}x{height}.png"))
+
+        if width == 390:
+            garage.tap()
+            expect(page).to_have_url(re.compile(r"/power-garage\.html$"))
+            page.go_back()
+            sos.tap()
+            expect(page).to_have_url(re.compile(r"/power-sos\.html$"))
+        if width == 1440:
+            page.get_by_role("link", name=re.compile(r"pular para o conteúdo", re.I)).focus()
+            for _ in range(20):
+                page.keyboard.press("Tab")
+                if garage.evaluate("element => document.activeElement === element"):
+                    break
+            expect(garage).to_be_focused()
+            expect(garage).to_have_css("outline-style", "solid")
+            page.keyboard.press("Enter")
+            expect(page).to_have_url(re.compile(r"/power-garage\.html$"))
+        assert not errors, errors
+        context.close()
+    assert posters[1920] != posters[390], "O desktop e o celular usaram a mesma imagem."
 
 
 def wait_for_film(page):
@@ -498,10 +601,15 @@ def main():
 
         assert page.evaluate("matchMedia('(prefers-reduced-motion: reduce)').matches")
         screenshots = os.getenv("POWER_SCREENSHOTS")
-        test_hero_playback(browser, base, offline, screenshots)
-        test_hero_motion_preferences(browser, base, offline, screenshots)
-        test_hero_media_failure(browser, base, offline)
-        print("Filme: reprodução sem som, pausa, retomada, economia de dados, movimento reduzido e fallback de mídia.")
+        with_film = hero_video_configured()
+        if with_film:
+            test_hero_playback(browser, base, offline, screenshots)
+            test_hero_motion_preferences(browser, base, offline, screenshots)
+            test_hero_media_failure(browser, base, offline)
+            print("Filme: reprodução sem som, pausa, retomada, economia de dados, movimento reduzido e fallback de mídia.")
+        else:
+            test_static_hero(browser, base, offline, screenshots)
+            print("Hero estático: seis formatos, imagem responsiva, CTAs por teclado e toque e nenhuma requisição de vídeo ou 3D.")
         test_responsive(page, base)
         print(f"Layout Chromium: {len(ROUTES)} rotas × {len(WIDTHS)} larguras.")
         test_navigation(page, base)
@@ -517,7 +625,7 @@ def main():
         if axe_script := os.getenv("AXE_JS"):
             page.set_viewport_size({"width": 1440, "height": 900})
             audit_accessibility(page, base, axe_script)
-        if screenshots:
+        if screenshots and with_film:
             sizes = [((1440, 900), "desktop"), ((768, 1024), "tablet"), ((390, 844), "mobile")]
             for size, name in sizes:
                 page.set_viewport_size({"width": size[0], "height": size[1]})

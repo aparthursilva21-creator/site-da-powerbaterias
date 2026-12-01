@@ -14,7 +14,9 @@ python tests/browser_smoke.py http://localhost:3000/
 
 Use `CHROMIUM_EXECUTABLE` se preferir informar o caminho de um Chromium já instalado. Para testar o build sem iniciar um servidor, execute `npm run build` seguido de `python tests/browser_smoke.py --offline`. Nesse modo, o Playwright entrega ao Chromium os arquivos de `dist/` sob uma origem HTTPS de teste com o subdiretório do GitHub Pages e bloqueia requisições externas. Defina `POWER_SCREENSHOTS` com uma pasta gravável para capturar a página inicial em desktop, tablet e celular. As interações de teste interceptam o WhatsApp e o mapa. O teste inclui larguras de 320 a 2560 px, navegação mobile por teclado, filtros, detalhes de bateria, consulta do Garage, visualização ou alternativa estática, SOS e mapa sob demanda.
 
-A cobertura da home decodifica o filme no Chromium e verifica reprodução sem áudio, pausa e retomada fora da tela, pausa pelo teclado, reinício, retorno ao começo em loop e acesso aos botões comerciais. A simulação mobile usa toque, viewport de 390 px e CPU quatro vezes mais lenta para verificar movimento reduzido, economia de dados e reprodução por ação explícita. O teste também bloqueia os formatos um por vez para verificar a troca para MP4, a imagem estática e a mensagem de erro. O modo offline dá suporte às requisições por intervalo de bytes do vídeo.
+Com o filme desativado em `site.heroVideo`, a suíte valida o Gate 1 em 1920 × 1080, 1440 × 900, 1366 × 768, 768 × 1024, 390 × 844 e 360 × 800. Ela confere a imagem responsiva e decodificada, os CTAs em HTML, navegação por toque e teclado, ausência de recortes no conteúdo e ausência de pedidos de vídeo ou GLB no hero. Com `POWER_SCREENSHOTS`, a suíte grava uma captura de cada tamanho.
+
+Com fontes em `site.heroVideo`, a cobertura decodifica o filme no Chromium e verifica reprodução sem áudio, pausa e retomada fora da tela, pausa pelo teclado, reinício, loop e acesso aos botões comerciais. A simulação mobile usa toque, viewport de 390 px e CPU quatro vezes mais lenta. O teste também verifica a troca de formato e o fallback para poster. O modo offline suporta requisições de vídeo por intervalo de bytes.
 
 ## axe-core e Lighthouse
 
@@ -32,7 +34,13 @@ npx --yes lighthouse@13.6.0 http://localhost:3000/ --chrome-flags="--headless" -
 
 Resultados automatizados de acessibilidade devem ser acompanhados por navegação manual por teclado, inspeção de estados, zoom e teste com leitor de tela. O Lighthouse mede desempenho de laboratório. O INP real deve ser avaliado com dados de campo quando disponíveis.
 
-## Validação da home cinematográfica
+## Gate 1 · Validação da prévia BMW
+
+- `npm test` gerou 37 páginas. A execução individual do Node aprovou os 15 testes.
+- O Chromium e o Playwright capturaram a home nos seis viewports indicados acima. A imagem foi decodificada nos dois enquadramentos. Os CTAs funcionaram por teclado com foco visível e por toque em emulação mobile. O hero ficou sem requisições de vídeo ou GLB.
+- A regressão verificou 15 rotas em nove larguras, incluindo Garage, catálogo e SOS. O axe-core 4.11.1 não detectou violações nas regras WCAG executadas nas 15 rotas.
+
+## Histórico · Validação do filme anterior
 
 - Build de 37 páginas e 15 testes Node aprovados, incluindo rotas e arquivos locais.
 - Chromium 156 e Playwright verificaram 15 rotas em nove larguras, de 320 a 2560 px. A regressão cobriu Power Garage, catálogo, navegação e Power SOS.

@@ -13,28 +13,16 @@ npm run dev
 
 Abra `http://localhost:3000/`. O caminho `/site-da-powerbaterias/` simula a hospedagem do repositório. O comando `npm run build` entrega o site estático em `dist/`. O build gera HTML indexável, minifica CSS e JavaScript, inclui fontes locais e carrega Three.js, GSAP e o modelo 3D apenas nas páginas que os usam. O modelo automotivo é solicitado quando o visitante abre a visualização.
 
-## Home cinematográfica
+## Home BMW · Gate 1
 
-Na auditoria inicial, a `main` em `ac1f772` e a branch de desenvolvimento em `c36b80e` tinham a mesma árvore de arquivos. O endereço público ainda usa o HTML legado da raiz da `main`. Esta etapa modifica a home gerada por `src/` e `public/` e mantém o Garage e as demais rotas da arquitetura moderna. A revisão visual é feita pelo build de `dist/`.
+A prévia usa a referência fornecida para a campanha. A arte inline foi editada com ImageGen para remover os elementos de interface e preservar a BMW, o letreiro no cenário, a luz e o piso molhado. O header usa a logomarca existente. Os textos, links e benefícios são HTML, com a composição em CSS. O enquadramento mobile é um recorte da mesma arte.
 
-O hero preserva o sedan e a composição publicitária no desktop. O poster para celulares e tablets foi reenquadrado em 4:3. O filme é silencioso e foi renderizado em Blender com movimento de câmera, iluminação, capô e rodas na geometria do sedã. A camada de vídeo ocupa a mesma superfície do poster. A composição mantém o foco em um veículo e usa os planos de detalhe para dar continuidade à história. [Referência de direção de arte](https://profitize.com.br/build/landing-pages)
+| Ativo do hero | Resolução | Tamanho |
+| --- | --- | --- |
+| `public/assets/images/hero-bmw.webp` | 1672 × 941 px | 154.666 bytes |
+| `public/assets/images/hero-bmw-mobile.webp` | 960 × 736 px | 116.546 bytes |
 
-| Tempo aproximado | Plano |
-| --- | --- |
-| 0–2,25 s | Aproximação suave ao carro estacionado |
-| 2,25–4,15 s | Oscilação dos faróis e do painel com o veículo parado |
-| 4,15–6 s | Mudança do enquadramento e névoa discreta perto da traseira |
-| 6–9,4 s | Capô articulado e posicionamento ilustrativo da bateria no cofre |
-| 9,4–11 s | Luzes restabelecidas e reflexos no piso |
-| 11–14 s | Saída do veículo, rodas em movimento e transição para o início |
-
-O poster aparece primeiro. A reprodução automática depende da visibilidade, da preferência de movimento e da conexão indicada pelo navegador. Os controles funcionam por teclado e permitem pausar no quadro atual ou reiniciar. A descrição visual está associada ao botão de reprodução. A economia de dados, as conexões lentas e o movimento reduzido mantêm a imagem inicial até uma ação explícita. O vídeo pausa ao sair da área visível ou trocar de aba.
-
-Os arquivos têm 14 segundos, 896 × 504 px, 24 quadros por segundo e nenhuma faixa de áudio. O arquivo VP9 em WebM ocupa 454 KiB e a alternativa H.264 em MP4 ocupa 956 KiB. O navegador seleciona um formato. O render usa 112 quadros de geometria do Blender, interpolados na codificação.
-
-O roteiro usa um cofre ilustrativo no plano da solução. A atuação de um motorista no cockpit e a troca com um técnico em cena exigem filmagem autorizada ou personagens articulados com animação natural. O plano da bateria ilustra a campanha, e a consulta de compatibilidade continua sendo feita no Power Garage.
-
-Para renderizar novamente, siga os comandos no início de `scripts/render-home-film.py`. O processo usa o GLB local, Blender e FFmpeg. O build do site usa os arquivos WebM e MP4 já produzidos.
+O Gate 1 é estático. `site.heroVideo` está desativado nesta branch. Os arquivos do filme experimental e seu script de render permanecem no inventário para histórico. A validação da prévia é feita nas capturas reais do navegador antes de começar a animação. [Auditoria inicial](docs/AUDITORIA_HOME_BMW.md)
 
 ## Estrutura
 
@@ -59,17 +47,17 @@ Os caminhos `loja.html` e `socorro.html` preservam os acessos da versão anterio
 3. **Veículos.** Em `src/data/vehicles.json`, cadastre apenas combinações sustentadas pelo manual ou guia técnico. Use o formato dos registros existentes e associe os IDs correspondentes de aplicação. O tipo continua disponível para atendimento mesmo quando a base não cobre um veículo.
 4. **Compatibilidade.** Em `src/data/compatibility.json`, cite as fontes, registre o campo `checkedAt` e os requisitos e restrições explícitos. Referencie candidatos por ID de produto. Reserve `exact: true` para aplicação documentada para a configuração identificada. Divergências conhecidas devolvem incompatibilidade. Informações insuficientes devolvem confirmação técnica ou dados indisponíveis. Revise tensão, capacidade, CCA, dimensões, polaridade, terminais, tecnologia, Start-Stop e instruções do fabricante antes de ampliar a base.
 5. **Artigos.** Adicione o conteúdo em `src/data/articles.mjs` com slug único, título, resumo, seções e referências. Valide as instruções técnicas e atualize a data de revisão.
-6. **Mídia.** Substitua `hero.webp`, `hero-mobile.webp`, `service.webp`, `garage.webp`, `sos.webp` ou `battery.webp` em `public/assets/images/` por arquivos autorizados e equivalentes em proporção. Ajuste o texto alternativo e as legendas onde for necessário. Para uma fachada oficial, adicione `public/assets/images/store.webp` e defina `site.storePhoto` como `./assets/images/store.webp`. Para vídeo, coloque WebM e MP4 otimizados em `public/assets/videos/`, informe os caminhos locais em `site.heroVideo` e teste também o enquadramento mobile. O player prioriza o poster, respeita movimento reduzido e oferece pausa.
+6. **Mídia.** Substitua `hero-bmw.webp`, `hero-bmw-mobile.webp`, `service.webp`, `garage.webp`, `sos.webp` ou `battery.webp` em `public/assets/images/` por arquivos autorizados e equivalentes em proporção. Ajuste o texto alternativo e as legendas onde for necessário. Para uma fachada oficial, adicione `public/assets/images/store.webp` e defina `site.storePhoto` como `./assets/images/store.webp`. Para vídeo, coloque WebM e MP4 otimizados em `public/assets/videos/`, informe os caminhos locais em `site.heroVideo` e teste também o enquadramento mobile. O player prioriza o poster, respeita movimento reduzido e oferece pausa.
 7. **Modelos.** Os controles da garagem usam `public/assets/models/sport-sedan-hood.glb`. Ao trocar o GLB, atualize a referência em `src/pages/garage.mjs`, ajuste o enquadramento e valide o pivô e a direção do capô em `src/client/viewer.js`. Revise créditos e licença. A animação de capô e colocação da bateria depende da geometria e articulação do veículo ilustrativo. O componente educativo é modelado em `src/client/battery-scene.js`.
 
 Nunca registre atendimento, garantias comerciais, avaliações, disponibilidade ou aplicações sem a respectiva confirmação. O site encaminha o orçamento pelo WhatsApp. Cada ficha mantém a condição comercial em aberto.
 
 ## GitHub Pages e domínio
 
-O GitHub Pages serve a publicação atual a partir dos arquivos na raiz de `main`. O novo site é gerado em `dist/` e pode ser homologado com o servidor local antes de mudar a origem da publicação.
+O build moderno é gerado em `dist/`. O workflow valida alterações na `main` e PRs destinados a ela. O job de publicação é reservado à `main`. [Estado observado na auditoria](docs/AUDITORIA_HOME_BMW.md#produção-e-risco-de-integração)
 
 1. Valide a branch de desenvolvimento e resolva as pendências comerciais antes de aprovar a publicação.
-2. No repositório, selecione **Settings → Pages → Build and deployment → GitHub Actions**. O workflow `Build e publicação no GitHub Pages` roda manualmente. Fora da `main`, executa o build e os testes. Na `main`, publica o artefato validado quando o workflow for acionado.
+2. No repositório, selecione **Settings → Pages → Build and deployment → GitHub Actions**. O workflow `Build e publicação no GitHub Pages` valida o build e os testes. A publicação pela `main` fica para o release aprovado.
 3. O endereço canônico padrão é `https://aparthursilva21-creator.github.io/site-da-powerbaterias/`. Se houver domínio próprio, configure o DNS no provedor, o domínio em GitHub Pages e a variável `POWER_SITE_URL` no repositório com a URL HTTPS final e barra no fim. O build recalcula canonical, Open Graph, robots e sitemap. Ative **Enforce HTTPS** após validar domínio e certificado.
 4. Confira o endereço definitivo e submeta `sitemap.xml` no Google Search Console. Verifique o perfil comercial e o telefone. As URLs públicas dependem da configuração efetiva do Pages.
 
@@ -91,7 +79,8 @@ As verificações cobrem links internos, arquivos locais, metadados, filtros de 
 | `brand/power-logo-traced.svg`, `brand/bolt.svg` | Reaproveitados do repositório da Power Baterias. O histórico identifica a logomarca como vetorização da arte enviada pela loja. |
 | `heliar-origem.webp` | Foto Heliar fornecida pelo cliente no repositório. Apresentada como linha SLI Tech. O arquivo original não identifica um código de bateria legível. |
 | `hero.webp`, `hero-mobile.webp`, `battery.webp`, `garage.webp`, `sos.webp`, `service.webp`, `maintenance.webp` | Cenas conceituais geradas para o projeto com OpenAI ImageGen, otimizadas em WebP. Identificadas como ilustrações publicitárias ou educativas. |
-| `home-cinematic.webm`, `home-cinematic.mp4` | Filme ilustrativo original renderizado em Blender a partir do Sport Sedan creditado abaixo, com garagem, bateria, luzes e câmera produzidas no script do projeto. [Créditos](public/assets/videos/home-cinematic-creditos.txt) |
+| `hero-bmw.webp`, `hero-bmw-mobile.webp` | Edição para campanha baseada na imagem fornecida pelo proprietário. O formato mobile vem de recorte da mesma edição. |
+| `home-cinematic.webm`, `home-cinematic.mp4` | Experimento arquivado renderizado em Blender a partir do Sport Sedan creditado abaixo, com garagem, bateria, luzes e câmera produzidas no script do projeto. [Créditos](public/assets/videos/home-cinematic-creditos.txt) |
 | `sport-sedan-hood.glb` | Sport Sedan de [Vinish](https://vinish.dev/free-3d-models/realistic-cars), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Reaproveitado do repositório, que adaptou a malha com um capô móvel. |
 | Geometria educativa de bateria | Modelo procedural original no código. Representação conceitual de chumbo-ácido de 12 V e seis células. |
 | Manrope e Space Grotesk | Fontes locais via Fontsource, com SIL Open Font License em `dist/assets/fonts/`. |
@@ -105,7 +94,7 @@ As verificações cobrem links internos, arquivos locais, metadados, filtros de 
 - Confirmar cobertura e condições do atendimento emergencial e da visita técnica. A referência de preço permanece fora do site gerado.
 - Revisar as aplicações com a equipe, ampliar a cobertura da base e registrar critérios e restrições por versão. O sedã atual ilustra o uso da garagem sem representar os veículos consultados.
 - Submeter privacidade, termos e garantia/trocas à revisão jurídica. Confirmar razão social, CNPJ, canal de privacidade, prazos de retenção reais, fornecedores e práticas comerciais.
-- Produzir as tomadas com motorista e técnico se forem disponibilizadas filmagens autorizadas ou animações de personagens adequadas. O filme atual representa a falha por sinais de luz e a solução pelo movimento ilustrativo da bateria no cofre.
+- Obter aprovação visual da prévia estática antes de iniciar o loop atmosférico.
 - Se forem adicionados rastreadores ou cookies opcionais, revise a política e controle o consentimento antes de carregar scripts. No estado atual, o site não grava preferências, não instala analytics e solicita o mapa somente por ação explícita.
 
 Use as fontes primárias do catálogo e do Garage para revisões técnicas. Faça as alterações em branch, rode os testes e verifique o build antes de publicar.

@@ -14,7 +14,6 @@ function heroVideo() {
 }
 
 function heroFilmControls() {
-  if (!hasVideo) return '<span>Cena publicitária ilustrativa</span>';
   return `<a class="hero-film-label" href="./assets/videos/home-cinematic-creditos.txt" target="_blank" rel="noopener noreferrer" aria-label="Créditos do filme 3D ilustrativo">Filme 3D ilustrativo</a>
   <p class="hero-sr" id="hero-film-description">A câmera se aproxima de um sedã parado em uma garagem escura. Os faróis e o painel oscilam. Com névoa discreta atrás do veículo, o capô abre para mostrar a bateria encaixando no cofre. Os faróis voltam a acender e o carro sai da garagem. O filme é silencioso.</p>
   <button class="hero-film-button" type="button" data-film-play aria-controls="hero-film" aria-describedby="hero-film-description" hidden>
@@ -32,37 +31,36 @@ export const pages = [{
   description: 'Baterias Heliar e Moura em Samambaia Norte, Brasília. Consulte a aplicação no Power Garage e fale com a equipe para instalação, testes e atendimento emergencial.',
   styles: ['home', 'battery'],
   scripts: ['home', 'battery'],
+  image: './assets/images/hero-bmw.webp',
   body: `
 <section class="hero" aria-labelledby="home-title">
-  <div class="hero-media" aria-hidden="true">
+  <div class="hero-media">
     <picture>
-      <source media="(max-width: 940px)" srcset="./assets/images/hero-mobile.webp">
-      <img src="./assets/images/hero.webp" width="1672" height="941" alt="" fetchpriority="high" decoding="async">
+      <source media="(max-width: 940px)" srcset="./assets/images/hero-bmw-mobile.webp" width="960" height="736">
+      <img src="./assets/images/hero-bmw.webp" width="1672" height="941" alt="BMW preta de frente em três quartos, com faróis brancos acesos e reflexos no piso molhado de uma garagem escura." fetchpriority="high" decoding="async">
     </picture>
     ${heroVideo()}
   </div>
   <div class="hero-veil"></div>
   <div class="wrap hero-main">
     <div class="hero-content">
-      <p class="kicker">Power Baterias — Brasília, DF</p>
-      <h1 id="home-title">Seu carro<br>não pode <em>parar.</em></h1>
+      <p class="hero-kicker">${icon('pin')}<span>Power Baterias · Samambaia Norte / DF</span></p>
+      <h1 id="home-title">Seu carro<br><em>não pode parar.</em></h1>
       <p class="lede">${intro}</p>
       <div class="actions hero-actions">
-        ${action('./power-garage.html', 'Encontrar minha bateria', { icon: 'battery' })}
-        ${action('./power-sos.html', 'Meu carro não liga', { variant: 'outline', icon: 'bolt' })}
+        ${action('./power-garage.html', 'Encontrar minha bateria', { icon: 'bolt' })}
+        ${action('./power-sos.html', 'Meu carro não liga', { variant: 'outline', icon: 'car' })}
       </div>
     </div>
-    <div class="hero-note">${heroFilmControls()}</div>
+    <ul class="hero-benefits" aria-label="Serviços e informações da loja">
+      <li><a href="./baterias.html">${icon('shield')}<span>Baterias<br>Heliar e Moura</span></a></li>
+      <li><a href="./power-sos.html">${icon('phone')}<span>Atendimento<br>especializado</span></a></li>
+      <li><a href="./servicos.html">${icon('wrench')}<span>Instalação<br>e testes</span></a></li>
+      <li><a href="./contato.html">${icon('pin')}<span>Loja em<br>Samambaia</span></a></li>
+    </ul>
+    ${hasVideo ? `<div class="hero-note">${heroFilmControls()}</div>` : ''}
   </div>
 </section>
-
-<div class="home-facts">
-  <div class="wrap facts-row">
-    <a href="./contato.html">${icon('pin')}<span><strong>Samambaia Norte</strong><small>Brasília, Distrito Federal</small></span></a>
-    <a href="./baterias.html">${icon('battery')}<span><strong>Heliar e Moura</strong><small>Encontre a linha para seu veículo</small></span></a>
-    <a href="./servicos.html">${icon('wrench')}<span><strong>Instalação e testes</strong><small>Atendimento especializado</small></span></a>
-  </div>
-</div>
 
 <section class="section home-editorial">
   <div class="wrap home-editorial-grid">
