@@ -12,7 +12,9 @@ python -m playwright install chromium
 python tests/browser_smoke.py http://localhost:3000/
 ```
 
-Use `CHROMIUM_EXECUTABLE` se preferir informar o caminho de um Chromium já instalado. Para testar o build sem iniciar um servidor, execute `npm run build` seguido de `python tests/browser_smoke.py --offline`. Nesse modo, o Playwright entrega ao Chromium os arquivos de `dist/` sob uma origem HTTPS de teste com o subdiretório do GitHub Pages e bloqueia requisições externas. Defina `POWER_SCREENSHOTS` com uma pasta gravável para capturar a página inicial em desktop e mobile. As interações de teste interceptam o WhatsApp e o mapa. O teste inclui larguras de 320 a 2560 px, navegação mobile por teclado, filtros, detalhes de bateria, consulta do Garage, visualização ou alternativa estática, SOS e mapa sob demanda.
+Use `CHROMIUM_EXECUTABLE` se preferir informar o caminho de um Chromium já instalado. Para testar o build sem iniciar um servidor, execute `npm run build` seguido de `python tests/browser_smoke.py --offline`. Nesse modo, o Playwright entrega ao Chromium os arquivos de `dist/` sob uma origem HTTPS de teste com o subdiretório do GitHub Pages e bloqueia requisições externas. Defina `POWER_SCREENSHOTS` com uma pasta gravável para capturar a página inicial em desktop, tablet e celular. As interações de teste interceptam o WhatsApp e o mapa. O teste inclui larguras de 320 a 2560 px, navegação mobile por teclado, filtros, detalhes de bateria, consulta do Garage, visualização ou alternativa estática, SOS e mapa sob demanda.
+
+A cobertura da home decodifica o filme no Chromium e verifica reprodução sem áudio, pausa e retomada fora da tela, pausa pelo teclado, reinício, retorno ao começo em loop e acesso aos botões comerciais. A simulação mobile usa toque, viewport de 390 px e CPU quatro vezes mais lenta para verificar movimento reduzido, economia de dados e reprodução por ação explícita. O teste também bloqueia os formatos um por vez para verificar a troca para MP4, a imagem estática e a mensagem de erro. O modo offline dá suporte às requisições por intervalo de bytes do vídeo.
 
 ## axe-core e Lighthouse
 
@@ -30,7 +32,23 @@ npx --yes lighthouse@13.6.0 http://localhost:3000/ --chrome-flags="--headless" -
 
 Resultados automatizados de acessibilidade devem ser acompanhados por navegação manual por teclado, inspeção de estados, zoom e teste com leitor de tela. O Lighthouse mede desempenho de laboratório. O INP real deve ser avaliado com dados de campo quando disponíveis.
 
-## Validação do build
+## Validação da home cinematográfica
+
+- Build de 37 páginas e 15 testes Node aprovados, incluindo rotas e arquivos locais.
+- Chromium 156 e Playwright verificaram 15 rotas em nove larguras, de 320 a 2560 px. A regressão cobriu Power Garage, catálogo, navegação e Power SOS.
+- A reprodução dos arquivos finais passou em desktop e na emulação de celular com toque e CPU quatro vezes mais lenta. Foram verificados autoplay silencioso, loop, pausa no quadro, retomada, reinício, economia de dados, movimento reduzido e troca para MP4 ou poster quando a mídia falha. Os links comerciais mantiveram o acesso durante o filme.
+- A reprodução normal terminou sem exceções da página, erros do console ou falhas inesperadas de assets. O servidor local respondeu a requisições de vídeo completas e por faixa, com os códigos 206 e 416 onde aplicável.
+- axe-core 4.11.1 executou as regras WCAG em 15 rotas sem violações detectadas. Safari, outros motores, aparelhos físicos e leitor de tela ficam fora desta execução.
+- FFmpeg decodificou os formatos VP9 e H.264 completos. O FFprobe confirmou 14 segundos, 896 × 504 px, 24 quadros por segundo e ausência de áudio. O primeiro e último quadro do MP4 são idênticos.
+
+Lighthouse 13.6.0 mediu a home com Chromium e o build servido localmente.
+
+| Perfil | Desempenho | Acessibilidade | Boas práticas | SEO | LCP | CLS | TBT |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Celular | 98 | 100 | 100 | 100 | 2,35 s | 0 | 51 ms |
+| Desktop | 100 | 100 | 100 | 100 | 0,73 s | 0,0014 | 0 ms |
+
+## Referência anterior à atualização cinematográfica
 
 - **PASSOU · Node.js 24** · 15 testes. Saída estática de 37 páginas com metadados, rotas e referências locais válidas.
 - **PASSOU · Chromium 156, Playwright 1.62** · 15 rotas principais em nove larguras. Navegação desktop e mobile, teclado, conteúdo sem JavaScript, pesquisa, filtros, rota de produto, quatro estados de compatibilidade, visualizador GLB e câmera, falha do GLB, bateria educativa, movimento reduzido, geolocalização concedida e negada, mensagem de WhatsApp interceptada e mapa sob demanda. Nenhuma exceção JavaScript ou falha HTTP interna inesperada na execução.

@@ -13,6 +13,29 @@ npm run dev
 
 Abra `http://localhost:3000/`. O caminho `/site-da-powerbaterias/` simula a hospedagem do repositório. O comando `npm run build` entrega o site estático em `dist/`. O build gera HTML indexável, minifica CSS e JavaScript, inclui fontes locais e carrega Three.js, GSAP e o modelo 3D apenas nas páginas que os usam. O modelo automotivo é solicitado quando o visitante abre a visualização.
 
+## Home cinematográfica
+
+Na auditoria inicial, a `main` em `ac1f772` e a branch de desenvolvimento em `c36b80e` tinham a mesma árvore de arquivos. O endereço público ainda usa o HTML legado da raiz da `main`. Esta etapa modifica a home gerada por `src/` e `public/` e mantém o Garage e as demais rotas da arquitetura moderna. A revisão visual é feita pelo build de `dist/`.
+
+O hero preserva o sedan e a composição publicitária no desktop. O poster para celulares e tablets foi reenquadrado em 4:3. O filme é silencioso e foi renderizado em Blender com movimento de câmera, iluminação, capô e rodas na geometria do sedã. A camada de vídeo ocupa a mesma superfície do poster. A composição mantém o foco em um veículo e usa os planos de detalhe para dar continuidade à história. [Referência de direção de arte](https://profitize.com.br/build/landing-pages)
+
+| Tempo aproximado | Plano |
+| --- | --- |
+| 0–2,25 s | Aproximação suave ao carro estacionado |
+| 2,25–4,15 s | Oscilação dos faróis e do painel com o veículo parado |
+| 4,15–6 s | Mudança do enquadramento e névoa discreta perto da traseira |
+| 6–9,4 s | Capô articulado e posicionamento ilustrativo da bateria no cofre |
+| 9,4–11 s | Luzes restabelecidas e reflexos no piso |
+| 11–14 s | Saída do veículo, rodas em movimento e transição para o início |
+
+O poster aparece primeiro. A reprodução automática depende da visibilidade, da preferência de movimento e da conexão indicada pelo navegador. Os controles funcionam por teclado e permitem pausar no quadro atual ou reiniciar. A descrição visual está associada ao botão de reprodução. A economia de dados, as conexões lentas e o movimento reduzido mantêm a imagem inicial até uma ação explícita. O vídeo pausa ao sair da área visível ou trocar de aba.
+
+Os arquivos têm 14 segundos, 896 × 504 px, 24 quadros por segundo e nenhuma faixa de áudio. O arquivo VP9 em WebM ocupa 454 KiB e a alternativa H.264 em MP4 ocupa 956 KiB. O navegador seleciona um formato. O render usa 112 quadros de geometria do Blender, interpolados na codificação.
+
+O roteiro usa um cofre ilustrativo no plano da solução. A atuação de um motorista no cockpit e a troca com um técnico em cena exigem filmagem autorizada ou personagens articulados com animação natural. O plano da bateria ilustra a campanha, e a consulta de compatibilidade continua sendo feita no Power Garage.
+
+Para renderizar novamente, siga os comandos no início de `scripts/render-home-film.py`. O processo usa o GLB local, Blender e FFmpeg. O build do site usa os arquivos WebM e MP4 já produzidos.
+
 ## Estrutura
 
 | Caminho | Conteúdo |
@@ -68,6 +91,7 @@ As verificações cobrem links internos, arquivos locais, metadados, filtros de 
 | `brand/power-logo-traced.svg`, `brand/bolt.svg` | Reaproveitados do repositório da Power Baterias. O histórico identifica a logomarca como vetorização da arte enviada pela loja. |
 | `heliar-origem.webp` | Foto Heliar fornecida pelo cliente no repositório. Apresentada como linha SLI Tech. O arquivo original não identifica um código de bateria legível. |
 | `hero.webp`, `hero-mobile.webp`, `battery.webp`, `garage.webp`, `sos.webp`, `service.webp`, `maintenance.webp` | Cenas conceituais geradas para o projeto com OpenAI ImageGen, otimizadas em WebP. Identificadas como ilustrações publicitárias ou educativas. |
+| `home-cinematic.webm`, `home-cinematic.mp4` | Filme ilustrativo original renderizado em Blender a partir do Sport Sedan creditado abaixo, com garagem, bateria, luzes e câmera produzidas no script do projeto. [Créditos](public/assets/videos/home-cinematic-creditos.txt) |
 | `sport-sedan-hood.glb` | Sport Sedan de [Vinish](https://vinish.dev/free-3d-models/realistic-cars), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Reaproveitado do repositório, que adaptou a malha com um capô móvel. |
 | Geometria educativa de bateria | Modelo procedural original no código. Representação conceitual de chumbo-ácido de 12 V e seis células. |
 | Manrope e Space Grotesk | Fontes locais via Fontsource, com SIL Open Font License em `dist/assets/fonts/`. |
@@ -81,7 +105,7 @@ As verificações cobrem links internos, arquivos locais, metadados, filtros de 
 - Confirmar cobertura e condições do atendimento emergencial e da visita técnica. A referência de preço permanece fora do site gerado.
 - Revisar as aplicações com a equipe, ampliar a cobertura da base e registrar critérios e restrições por versão. O sedã atual ilustra o uso da garagem sem representar os veículos consultados.
 - Submeter privacidade, termos e garantia/trocas à revisão jurídica. Confirmar razão social, CNPJ, canal de privacidade, prazos de retenção reais, fornecedores e práticas comerciais.
-- A campanha de oito cenas aguarda vídeo autorizado. A versão atual usa um poster conceitual com movimento de rolagem e alternativa estática. O site pode funcionar com esse poster.
+- Produzir as tomadas com motorista e técnico se forem disponibilizadas filmagens autorizadas ou animações de personagens adequadas. O filme atual representa a falha por sinais de luz e a solução pelo movimento ilustrativo da bateria no cofre.
 - Se forem adicionados rastreadores ou cookies opcionais, revise a política e controle o consentimento antes de carregar scripts. No estado atual, o site não grava preferências, não instala analytics e solicita o mapa somente por ação explícita.
 
 Use as fontes primárias do catálogo e do Garage para revisões técnicas. Faça as alterações em branch, rode os testes e verifique o build antes de publicar.

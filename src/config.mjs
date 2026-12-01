@@ -34,6 +34,10 @@ export const site = {
   canonicalOrigin: 'https://aparthursilva21-creator.github.io/site-da-powerbaterias/',
   brands: ['Heliar', 'Moura'],
   services,
-  // Registre arquivos locais autorizados antes de habilitar o vídeo.
-  heroVideo: { webm: null, mp4: null, mobileWebm: null, mobileMp4: null }
+  heroVideo: {
+    webm: './assets/videos/home-cinematic.webm',
+    mp4: './assets/videos/home-cinematic.mp4',
+    mobileWebm: null,
+    mobileMp4: null
+  }
 };

@@ -8,9 +8,22 @@ const budget = wa('Olá, Power Baterias! Gostaria de consultar opções de bater
 function heroVideo() {
   if (!hasVideo) return '';
   const { webm, mp4, mobileWebm, mobileMp4 } = site.heroVideo;
-  return `<video class="hero-video" muted loop playsinline preload="none" poster="./assets/images/hero.webp" aria-hidden="true"
+  return `<video id="hero-film" class="hero-video" width="896" height="504" muted loop playsinline preload="none" aria-hidden="true"
     data-webm="${escape(webm ?? '')}" data-mp4="${escape(mp4 ?? '')}"
     data-mobile-webm="${escape(mobileWebm ?? '')}" data-mobile-mp4="${escape(mobileMp4 ?? '')}"></video>`;
+}
+
+function heroFilmControls() {
+  if (!hasVideo) return '<span>Cena publicitária ilustrativa</span>';
+  return `<a class="hero-film-label" href="./assets/videos/home-cinematic-creditos.txt" target="_blank" rel="noopener noreferrer" aria-label="Créditos do filme 3D ilustrativo">Filme 3D ilustrativo</a>
+  <p class="hero-sr" id="hero-film-description">A câmera se aproxima de um sedã parado em uma garagem escura. Os faróis e o painel oscilam. Com névoa discreta atrás do veículo, o capô abre para mostrar a bateria encaixando no cofre. Os faróis voltam a acender e o carro sai da garagem. O filme é silencioso.</p>
+  <button class="hero-film-button" type="button" data-film-play aria-controls="hero-film" aria-describedby="hero-film-description" hidden>
+    <span class="hero-play-icon">${icon('play')}</span>
+    <span class="hero-pause-icon">${icon('pause')}</span>
+    <span class="hero-film-button-text" data-film-label>Reproduzir filme</span>
+  </button>
+  <button class="hero-film-button hero-film-replay" type="button" data-film-replay aria-controls="hero-film" aria-label="Reiniciar filme" title="Reiniciar filme" hidden>${icon('replay')}</button>
+  <span data-film-status role="status" hidden></span>`;
 }
 
 export const pages = [{
@@ -23,7 +36,7 @@ export const pages = [{
 <section class="hero" aria-labelledby="home-title">
   <div class="hero-media" aria-hidden="true">
     <picture>
-      <source media="(max-width: 680px)" srcset="./assets/images/hero-mobile.webp">
+      <source media="(max-width: 940px)" srcset="./assets/images/hero-mobile.webp">
       <img src="./assets/images/hero.webp" width="1672" height="941" alt="" fetchpriority="high" decoding="async">
     </picture>
     ${heroVideo()}
@@ -39,11 +52,7 @@ export const pages = [{
         ${action('./power-sos.html', 'Meu carro não liga', { variant: 'outline', icon: 'bolt' })}
       </div>
     </div>
-    <div class="hero-note">
-      <span class="hero-load" role="status" hidden>Carregando imagem</span>
-      <span>Cena publicitária ilustrativa</span>
-      ${hasVideo ? '<button class="button button--outline hero-pause" type="button" hidden>Pausar vídeo</button>' : ''}
-    </div>
+    <div class="hero-note">${heroFilmControls()}</div>
   </div>
 </section>
 
