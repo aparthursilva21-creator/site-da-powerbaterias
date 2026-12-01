@@ -26,6 +26,15 @@ const types = {
   '.gltf': 'model/gltf+json'
 };
 
+function videoRange(header, size) {
+  const match = /^bytes=(\d*)-(\d*)$/i.exec(header || '');
+  if (!match || (!match[1] && !match[2])) return undefined;
+  const [, first, last] = match;
+  const start = first ? Number(first) : Math.max(0, size - Number(last));
+  const end = first && last ? Math.min(Number(last), size - 1) : size - 1;
+  return start <= end ? { start, end } : null;
+}
+
 const { values } = parseArgs({
   options: { host: { type: 'string' }, port: { type: 'string' }, strictPort: { type: 'boolean' } }
 });
@@ -66,13 +75,35 @@ createServer(async (request, response) => {
     response.writeHead(404).end();
     return;
   }
-  response.writeHead(code, {
-    'Content-Type': types[extname(file)] || 'application/octet-stream',
+  const type = types[extname(file)] || 'application/octet-stream';
+  const headers = {
+    'Content-Type': type,
     'Content-Length': info.size,
     'X-Content-Type-Options': 'nosniff'
-  });
-  if (request.method === 'HEAD') response.end();
-  else createReadStream(file).pipe(response);
+  };
+  let range;
+  if (code === 200 && type.startsWith('video/')) {
+    headers['Accept-Ranges'] = 'bytes';
+    if (request.method === 'GET') range = videoRange(request.headers.range, info.size);
+    if (range === null) {
+      response.writeHead(416, { 'Accept-Ranges': 'bytes', 'Content-Range': `bytes */${info.size}` }).end();
+      return;
+    }
+    if (range) {
+      code = 206;
+      headers['Content-Range'] = `bytes ${range.start}-${range.end}/${info.size}`;
+      headers['Content-Length'] = range.end - range.start + 1;
+    }
+  }
+  response.writeHead(code, headers);
+  if (request.method === 'HEAD') {
+    response.end();
+    return;
+  }
+  const body = createReadStream(file, range);
+  response.on('close', () => body.destroy());
+  body.on('error', error => response.destroy(error));
+  body.pipe(response);
 }).listen(port, host, () => {
   console.log(`Power Baterias em http://${host === '0.0.0.0' ? 'localhost' : host}:${port}`);
 });

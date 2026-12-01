@@ -1,12 +1,3 @@
-const poster = document.querySelector('.hero-media img');
-const progress = document.querySelector('.hero-load');
-if (!poster.complete) {
-  progress.hidden = false;
-  const finish = () => { progress.hidden = true; };
-  poster.addEventListener('load', finish, { once: true });
-  poster.addEventListener('error', finish, { once: true });
-}
-
 const prefersMotion = matchMedia('(prefers-reduced-motion: no-preference)');
 let motionRequested = false;
 function startMotion() {
@@ -26,64 +17,128 @@ prefersMotion.addEventListener('change', () => {
   if (document.readyState === 'complete') scheduleMotion();
 });
 
-const video = document.querySelector('.hero-video');
-const pause = document.querySelector('.hero-pause');
-if (video && pause) {
-  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-  let visible = false;
-  let ready = false;
-  let pausedByUser = false;
+const video = document.querySelector('#hero-film');
+if (video) {
+  const controls = document.querySelector('.hero-note');
+  const play = controls.querySelector('[data-film-play]');
+  const replay = controls.querySelector('[data-film-replay]');
+  const label = play.querySelector('[data-film-label]');
+  const status = controls.querySelector('[data-film-status]');
+  const connection = navigator.connection;
+  const slowConnections = new Set(['slow-2g', '2g', '3g']);
+  let intention = 'autoplay';
+  let visibility = 0;
+  let autoplayReady = false;
+  let sources;
+  let nextSource = 0;
+  let failed = false;
 
-  function prepareVideo() {
-    if (ready) return;
-    ready = true;
-    const useMobile = matchMedia('(max-width: 680px)').matches;
-    for (const format of ['webm', 'mp4']) {
-      const mobileSource = video.dataset[`mobile${format === 'mp4' ? 'Mp4' : 'Webm'}`];
-      const src = (useMobile && mobileSource) || video.dataset[format];
-      if (!src) continue;
-      const source = document.createElement('source');
-      source.src = src;
-      source.type = `video/${format}`;
-      video.append(source);
-    }
-    video.load();
+  function renderButton() {
+    const playing = !video.paused && !video.ended && !failed;
+    play.toggleAttribute('data-playing', playing);
+    label.textContent = playing ? 'Pausar filme'
+      : video.currentTime > 0 ? 'Continuar filme' : 'Reproduzir filme';
   }
 
-  async function updateVideo() {
-    if (reduced.matches || !visible || document.hidden || pausedByUser || navigator.connection?.saveData) {
+  function showPoster() {
+    failed = true;
+    video.pause();
+    video.classList.remove('is-visible');
+    video.removeAttribute('src');
+    video.load();
+    play.disabled = true;
+    replay.hidden = true;
+    status.textContent = 'O filme está indisponível. A imagem da campanha continua disponível.';
+    status.hidden = false;
+    renderButton();
+  }
+
+  function loadNextSource() {
+    if (!sources) {
+      const mobile = matchMedia('(max-width: 940px)').matches;
+      sources = [
+        [mobile && video.dataset.mobileWebm || video.dataset.webm, 'video/webm; codecs="vp9"'],
+        [mobile && video.dataset.mobileMp4 || video.dataset.mp4, 'video/mp4']
+      ].filter(([url, type]) => url && video.canPlayType(type));
+    }
+    const source = sources[nextSource++];
+    if (!source) {
+      showPoster();
+      return false;
+    }
+    video.src = source[0];
+    video.load();
+    return true;
+  }
+
+  function synchronize() {
+    const allowAutoplay = autoplayReady && visibility >= .25 && prefersMotion.matches &&
+      !connection?.saveData && !slowConnections.has(connection?.effectiveType);
+    const shouldPlay = !failed && !document.hidden && visibility > 0 &&
+      (intention === 'manual' || (intention === 'autoplay' && allowAutoplay));
+
+    if (!shouldPlay) {
       video.pause();
-      video.classList.remove('is-playing');
       return;
     }
-    prepareVideo();
-    try {
-      await video.play();
-      if (reduced.matches || !visible || document.hidden || pausedByUser) {
-        video.pause();
-        return;
+    if (!video.getAttribute('src') && !loadNextSource()) return;
+    if (!video.paused) return;
+
+    const source = video.src;
+    video.play().catch(error => {
+      if (source !== video.src || error.name === 'AbortError' || video.error) return;
+      if (error.name === 'NotAllowedError') {
+        intention = 'paused';
+        renderButton();
+      } else if (loadNextSource()) {
+        synchronize();
       }
-      video.classList.add('is-playing');
-      pause.hidden = false;
-    } catch {
-      video.classList.remove('is-playing');
-      pause.hidden = true;
-    }
+    });
   }
 
-  pause.addEventListener('click', () => {
-    pausedByUser = !pausedByUser;
-    pause.textContent = pausedByUser ? 'Reproduzir vídeo' : 'Pausar vídeo';
-    updateVideo();
+  play.hidden = false;
+  video.muted = true;
+  play.addEventListener('click', () => {
+    intention = video.paused ? 'manual' : 'paused';
+    synchronize();
   });
-  reduced.addEventListener('change', () => {
-    if (reduced.matches) pause.hidden = true;
-    updateVideo();
+  replay.addEventListener('click', () => {
+    video.currentTime = 0;
+    intention = 'manual';
+    synchronize();
   });
-  document.addEventListener('visibilitychange', updateVideo);
+  video.addEventListener('loadedmetadata', () => { replay.hidden = false; });
+  video.addEventListener('playing', () => {
+    video.classList.add('is-visible');
+    renderButton();
+  });
+  video.addEventListener('pause', renderButton);
+  video.addEventListener('error', () => {
+    video.classList.remove('is-visible');
+    if (!failed && loadNextSource()) synchronize();
+  });
+
+  document.addEventListener('visibilitychange', synchronize);
+  connection?.addEventListener?.('change', synchronize);
+  prefersMotion.addEventListener('change', () => {
+    if (!prefersMotion.matches) {
+      if (intention === 'manual') intention = 'paused';
+      video.classList.remove('is-visible');
+    }
+    synchronize();
+  });
   const observer = new IntersectionObserver(([entry]) => {
-    visible = entry.isIntersecting;
-    updateVideo();
-  }, { threshold: .2 });
-  observer.observe(video.closest('.hero'));
+    visibility = entry.isIntersecting ? entry.intersectionRatio : 0;
+    synchronize();
+  }, { threshold: [0, .25] });
+  observer.observe(video);
+
+  function enableAutoplay() {
+    requestAnimationFrame(() => {
+      autoplayReady = true;
+      synchronize();
+    });
+  }
+  if (document.readyState === 'complete') enableAutoplay();
+  else addEventListener('load', enableAutoplay, { once: true });
 }

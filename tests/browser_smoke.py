@@ -1,4 +1,4 @@
-"""Testa o site estático em Chromium via Playwright, usando uma URL já servida."""
+"""Testa o site estático em Chromium via Playwright, com ou sem servidor."""
 import os
 import re
 import sys
@@ -19,7 +19,11 @@ MIME = {
     ".webp": "image/webp",
     ".woff2": "font/woff2",
     ".glb": "model/gltf-binary",
+    ".mp4": "video/mp4",
+    ".webm": "video/webm",
+    ".txt": "text/plain; charset=utf-8",
 }
+VIDEO_EXTENSIONS = {".mp4", ".webm"}
 WIDTHS = (320, 375, 390, 430, 768, 1024, 1440, 1920, 2560)
 ROUTES = (
     "",
@@ -55,6 +59,26 @@ def install_offline_fixture(context):
         if not target.is_relative_to(DIST) or not target.is_file():
             target = DIST / "404.html"
             status = 404
+        if status == 200 and target.suffix in VIDEO_EXTENSIONS:
+            range_header = route.request.headers.get("range", "")
+            byte_range = re.fullmatch(r"bytes=(\d+)-(\d*)", range_header)
+            if byte_range:
+                length = target.stat().st_size
+                start = int(byte_range[1])
+                end = min(int(byte_range[2] or length - 1), length - 1)
+                if start > end:
+                    route.fulfill(status=416, headers={"Content-Range": f"bytes */{length}"})
+                    return
+                with target.open("rb") as file:
+                    file.seek(start)
+                    chunk = file.read(end - start + 1)
+                route.fulfill(
+                    status=206,
+                    content_type=MIME[target.suffix],
+                    headers={"Accept-Ranges": "bytes", "Content-Range": f"bytes {start}-{end}/{length}"},
+                    body=chunk,
+                )
+                return
         route.fulfill(status=status, path=str(target), content_type=MIME.get(target.suffix))
 
     context.route("**/*", serve)
@@ -188,6 +212,139 @@ def test_navigation(page, base):
     page.set_viewport_size({"width": 1440, "height": 900})
     expect(page.locator(".site-nav")).to_be_visible()
     expect(page.locator("[data-menu]")).to_be_hidden()
+
+
+def is_video_url(url):
+    return Path(urlsplit(url).path).suffix in VIDEO_EXTENSIONS
+
+
+def wait_for_film(page):
+    video = page.locator("#hero-film")
+    expect(video).to_have_js_property("paused", False, timeout=20000)
+    page.wait_for_function("""() => {
+        const film = document.querySelector('#hero-film');
+        return film.readyState >= 2 && film.videoWidth > 0 && film.currentTime > 0;
+    }""")
+    expect(video).to_have_class(re.compile(r"\bis-visible\b"))
+    expect(video).to_have_js_property("muted", True)
+    return video
+
+
+def test_hero_playback(browser, base, offline, screenshots):
+    context = browser.new_context(viewport={"width": 1440, "height": 900}, reduced_motion="no-preference")
+    if offline:
+        install_offline_fixture(context)
+    page = context.new_page()
+    page_errors = []
+    console_errors = []
+    bad_requests = []
+    page.on("pageerror", lambda error: page_errors.append(str(error)))
+    page.on("console", lambda message: console_errors.append(message.text) if message.type == "error" else None)
+    page.on("response", lambda response: bad_requests.append(response.url) if response.status >= 400 else None)
+    page.goto(base)
+    film = wait_for_film(page)
+    expect(film).to_have_js_property("loop", True)
+    expect(film).to_have_js_property("playsInline", True)
+    expect(page.locator("#hero-film-description")).not_to_be_empty()
+    page.get_by_role("link", name="Encontrar minha bateria").first.click(trial=True)
+    page.get_by_role("link", name="Meu carro não liga").first.click(trial=True)
+    if screenshots:
+        page.wait_for_function("() => document.querySelector('#hero-film').currentTime >= 1.2")
+        expect(film).to_have_css("opacity", "1")
+        page.screenshot(path=str(Path(screenshots) / "power-film-desktop.png"))
+
+    page.evaluate("scrollTo({top: document.body.scrollHeight, behavior: 'instant'})")
+    expect(film).to_have_js_property("paused", True)
+    page.evaluate("scrollTo({top: 0, behavior: 'instant'})")
+    wait_for_film(page)
+
+    play = page.locator("[data-film-play]")
+    expect(play).to_have_accessible_name("Pausar filme")
+    play.focus()
+    page.keyboard.press("Space")
+    expect(film).to_have_js_property("paused", True)
+    expect(film).to_have_class(re.compile(r"\bis-visible\b"))
+    expect(play).to_have_accessible_name("Continuar filme")
+    film.evaluate("film => { film.currentTime = Math.min(3, film.duration / 2); }")
+    page.wait_for_function("() => document.querySelector('#hero-film').currentTime > 1")
+    page.locator("[data-film-replay]").click()
+    wait_for_film(page)
+    assert film.evaluate("film => film.currentTime") < 2, "O filme não retornou ao início."
+
+    film.evaluate("""film => new Promise(resolve => {
+        film.addEventListener('seeked', resolve, { once: true });
+        film.currentTime = film.duration - 0.35;
+    })""")
+    page.wait_for_function("() => document.querySelector('#hero-film').currentTime < 1")
+    expect(film).to_have_js_property("paused", False)
+
+    page.emulate_media(reduced_motion="reduce")
+    expect(film).to_have_js_property("paused", True)
+    expect(film).not_to_have_class(re.compile(r"\bis-visible\b"))
+    assert not page_errors, page_errors
+    assert not console_errors, console_errors
+    assert not bad_requests, bad_requests
+    context.close()
+
+
+def test_hero_motion_preferences(browser, base, offline, screenshots):
+    for reduced, save_data in [("reduce", False), ("no-preference", True)]:
+        context = browser.new_context(
+            viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True, reduced_motion=reduced,
+        )
+        if offline:
+            install_offline_fixture(context)
+        if save_data:
+            context.add_init_script("Object.defineProperty(navigator.connection, 'saveData', { value: true });")
+        page = context.new_page()
+        cdp = context.new_cdp_session(page)
+        cdp.send("Emulation.setCPUThrottlingRate", {"rate": 4})
+        media_requests = []
+        page.on("request", lambda request: media_requests.append(request.url) if is_video_url(request.url) else None)
+        page.goto(base, wait_until="networkidle")
+        film = page.locator("#hero-film")
+        expect(film).to_have_js_property("paused", True)
+        assert not media_requests, media_requests
+        expect(page.locator(".hero-media picture img")).to_be_visible()
+        play = page.locator("[data-film-play]")
+        expect(play).to_have_accessible_name("Reproduzir filme")
+        play.tap()
+        wait_for_film(page)
+        assert media_requests, "Nenhum vídeo foi solicitado após a ação do visitante."
+        assert page.evaluate("document.documentElement.scrollWidth === document.documentElement.clientWidth")
+        if screenshots and save_data:
+            page.wait_for_function("() => document.querySelector('#hero-film').currentTime >= 1.2")
+            expect(film).to_have_css("opacity", "1")
+            page.screenshot(path=str(Path(screenshots) / "power-film-mobile.png"))
+        context.close()
+
+
+def test_hero_media_failure(browser, base, offline):
+    context = browser.new_context(
+        viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True, reduced_motion="no-preference",
+    )
+    if offline:
+        install_offline_fixture(context)
+    context.route(re.compile(r"\.webm(?:\?|$)"), lambda route: route.abort())
+    page = context.new_page()
+    page.goto(base)
+    video = wait_for_film(page)
+    assert video.evaluate("video => video.currentSrc.endsWith('.mp4')")
+
+    context.route(re.compile(r"\.mp4(?:\?|$)"), lambda route: route.abort())
+    page.goto(base)
+    status = page.locator("[data-film-status]")
+    expect(status).to_contain_text("O filme está indisponível", timeout=20000)
+    expect(status).to_be_visible()
+    expect(video).to_have_js_property("paused", True)
+    expect(video).not_to_have_class(re.compile(r"\bis-visible\b"))
+    poster = page.locator(".hero-media picture img")
+    expect(poster).to_be_visible()
+    expect(poster).to_have_js_property("complete", True)
+    assert poster.evaluate("image => image.naturalWidth > 0"), "A imagem alternativa não carregou."
+    page.get_by_role("link", name="Encontrar minha bateria").first.click(trial=True)
+    page.get_by_role("link", name="Meu carro não liga").first.click(trial=True)
+    context.close()
 
 
 def test_battery_education(page, base):
@@ -340,6 +497,11 @@ def main():
         )
 
         assert page.evaluate("matchMedia('(prefers-reduced-motion: reduce)').matches")
+        screenshots = os.getenv("POWER_SCREENSHOTS")
+        test_hero_playback(browser, base, offline, screenshots)
+        test_hero_motion_preferences(browser, base, offline, screenshots)
+        test_hero_media_failure(browser, base, offline)
+        print("Filme: reprodução sem som, pausa, retomada, economia de dados, movimento reduzido e fallback de mídia.")
         test_responsive(page, base)
         print(f"Layout Chromium: {len(ROUTES)} rotas × {len(WIDTHS)} larguras.")
         test_navigation(page, base)
@@ -355,8 +517,9 @@ def main():
         if axe_script := os.getenv("AXE_JS"):
             page.set_viewport_size({"width": 1440, "height": 900})
             audit_accessibility(page, base, axe_script)
-        if screenshots := os.getenv("POWER_SCREENSHOTS"):
-            for size, name in (((1440, 900), "desktop"), ((390, 844), "mobile")):
+        if screenshots:
+            sizes = [((1440, 900), "desktop"), ((768, 1024), "tablet"), ((390, 844), "mobile")]
+            for size, name in sizes:
                 page.set_viewport_size({"width": size[0], "height": size[1]})
                 page.goto(base, wait_until="networkidle")
                 page.screenshot(path=str(Path(screenshots) / f"power-{name}.png"))
