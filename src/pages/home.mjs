@@ -35,12 +35,17 @@ export const pages = [{
   body: `
 <section class="hero" aria-labelledby="home-title">
   <div class="hero-media">
+    <div class="exposure">
     <picture>
       <source media="(max-width: 940px)" srcset="./assets/images/hero-bmw-mobile.webp" width="960" height="736">
       <img src="./assets/images/hero-bmw.webp" width="1672" height="941" alt="BMW preta de frente em três quartos, com faróis brancos acesos e reflexos no piso molhado de uma garagem escura." fetchpriority="high" decoding="async">
     </picture>
+    <div class="headlights" aria-hidden="true"></div>
+    <div class="mist" aria-hidden="true"></div>
+    </div>
     ${heroVideo()}
   </div>
+  <button class="scene-toggle" type="button" hidden aria-label="Pausar animação da BMW">${icon('pause')}</button>
   <div class="hero-veil"></div>
   <div class="wrap hero-main">
     <div class="hero-content">
