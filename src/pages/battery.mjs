@@ -1,4 +1,4 @@
-import { photo, icon } from '../shared.mjs';
+import { photo, icon, action, wa } from '../shared.mjs';
 
 export function batterySection() {
   return `<section class="battery-section section" aria-labelledby="battery-title" data-battery>
@@ -12,6 +12,7 @@ export function batterySection() {
           <details><summary>Placas e separadores</summary><p>Dentro de cada célula, placas positivas e negativas alternam-se com separadores porosos. Os separadores evitam o contato direto entre as placas e permitem a passagem de íons.</p></details>
           <details><summary>Eletrólito e caixa</summary><p>A solução de água e ácido sulfúrico permite o transporte de íons durante a carga e a descarga. A caixa isola e protege as células.</p></details>
         </div>
+        ${action(wa('Olá, Power Baterias! Vi a bateria ilustrativa em 3D e gostaria de confirmar qual modelo é adequado ao meu veículo.'), 'Consultar aplicação no WhatsApp', { external: true, variant: 'secondary' })}
         <p class="battery-reference">Fontes <a href="https://www.moura.com.br/blog/como-funciona-uma-bateria" target="_blank" rel="noopener noreferrer">Moura</a> e <a href="https://www.interstatebatteries.com/support/glossary" target="_blank" rel="noopener noreferrer">Interstate Batteries</a>.</p>
       </div>
       <div class="battery-visual">
@@ -27,6 +28,8 @@ export function batterySection() {
           <div class="battery-interaction" hidden>
             <label for="battery-separation">Separação das peças</label>
             <input id="battery-separation" type="range" min="0" max="100" step="1" value="0" aria-valuetext="Montada">
+            <label for="battery-rotation">Girar bateria</label>
+            <input id="battery-rotation" type="range" min="-180" max="180" step="1" value="0" aria-valuetext="0 graus">
             <button type="button" class="button button--secondary" data-battery-scroll aria-pressed="false" hidden>Acompanhar rolagem</button>
           </div>
           <p class="battery-status" role="status"></p>
