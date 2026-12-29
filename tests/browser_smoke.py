@@ -550,7 +550,7 @@ def test_garage(context, page, base):
         expect(page.locator("[data-viewer-poster]")).to_be_visible()
         print("Power Garage: visualização estática em navegador sem WebGL2.")
 
-    pattern = "**/assets/models/*.glb"
+    pattern = "**/assets/models/*.glb*"
     context.route(pattern, lambda route: route.abort())
     page.goto(urljoin(base, "power-garage.html"))
     if start.is_visible():

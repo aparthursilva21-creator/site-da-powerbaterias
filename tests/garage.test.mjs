@@ -102,3 +102,34 @@ test('conferir polaridade, fixação, terminais e dados ausentes mesmo em regist
   assert.equal(evaluateCompatibility(application, { ...battery, ccaStandard: 'SAE' }, startStop).status, 'confirm')
   assert.equal(evaluateCompatibility({ ...application, checkedAt: 'inválido' }, battery, startStop).status, 'unknown')
 })
+
+test('o download comprimido preserva a geometria e as peças independentes do GLB', async () => {
+  const { readFile } = await import('node:fs/promises')
+  const { gunzipSync } = await import('node:zlib')
+  const model = new URL('../dist/assets/models/sport-sedan-hood.glb', import.meta.url)
+  const original = await readFile(model)
+  const compressed = await readFile(new URL(model.href + '.gz'))
+  assert.ok(compressed.length < original.length)
+  assert.deepEqual(gunzipSync(compressed), original)
+  assert.equal(original.toString('ascii', 0, 4), 'glTF')
+  const data = JSON.parse(original.toString('utf8', 20, 20 + original.readUInt32LE(12)))
+  for (const name of ['Hood', 'Body', 'Wheel_FL', 'Wheel_FR', 'Wheel_RL', 'Wheel_RR']) {
+    const node = data.nodes.find(item => item.name === name)
+    assert.ok(data.meshes[node.mesh].primitives.length > 0, name)
+  }
+})
+
+test('o aro da plataforma gira sem alterar o piso, com luz regulável', async () => {
+  const { Scene } = await import('three')
+  const { buildTurntable } = await import('../src/client/showroom.js')
+  const scene = new Scene()
+  const table = buildTurntable(scene, 0, 3)
+  const led = table.collar.children[0]
+  table.illuminate(0)
+  assert.equal(led.material.color.g, 0)
+  table.illuminate(1)
+  assert.ok(led.material.color.g > 0)
+  table.collar.rotation.y = 1
+  assert.equal(table.collar.parent.rotation.y, 0)
+  assert.ok(led.isMesh && led.geometry.attributes.position.count > 3)
+})
