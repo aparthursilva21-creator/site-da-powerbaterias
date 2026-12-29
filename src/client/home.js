@@ -1,7 +1,7 @@
 const prefersMotion = matchMedia('(prefers-reduced-motion: no-preference)');
 let motionRequested = false;
 function startMotion() {
-  if (motionRequested || !prefersMotion.matches) return;
+  if (navigator.connection?.saveData || motionRequested || !prefersMotion.matches) return;
   motionRequested = true;
   import('./home-motion.js').catch(() => {});
 }
@@ -141,4 +141,59 @@ if (video) {
   }
   if (document.readyState === 'complete') enableAutoplay();
   else addEventListener('load', enableAutoplay, { once: true });
+}
+
+const stage = document.querySelector('.exposure');
+const toggle = document.querySelector('.scene-toggle');
+if (stage && toggle && !video && stage.animate && 'IntersectionObserver' in window) {
+  let visible = false;
+  let paused = false;
+  let sequence = [];
+  const cycle = { duration: 12000, iterations: Infinity, easing: 'ease-in-out' };
+  function compose() {
+    // Movimento rígido da câmera. O recorte móvel só altera a luz refletida.
+    const photo = stage.querySelector('img');
+    const reflection = photo.cloneNode();
+    reflection.alt = '';
+    reflection.src = photo.currentSrc || photo.src;
+    reflection.style.cssText = 'mix-blend-mode:screen;opacity:.54;mask-image:linear-gradient(110deg,transparent 41%,black 50%,transparent 59%);mask-size:350% 100%;clip-path:inset(35% 0 17% 0)';
+    stage.querySelector('picture').after(reflection);
+    sequence = [
+      stage.animate([{transform:'scale(1)'},{transform:'scale(1.043)',offset:.55},{transform:'scale(1)'}], cycle),
+      photo.animate({opacity:[1,.64,1,1,1]}, cycle),
+      reflection.animate({maskPosition:['100% 0','100% 0','0% 0','0% 0']}, cycle),
+      stage.querySelector('.headlights').animate({opacity:[0,0,.95,.48,.6,0]}, cycle),
+      stage.querySelector('.mist').animate({opacity:[0,.78,0],translate:['-5%','0%','7%']}, cycle)
+    ];
+    return reflection;
+  }
+  let overlay;
+  function sync() {
+    const enabled = prefersMotion.matches && !navigator.connection?.saveData;
+    toggle.hidden = !enabled;
+    if (!enabled) {
+      sequence.forEach(track => track.cancel());
+      overlay?.remove();
+      sequence = [];
+      return;
+    }
+    if (!sequence.length && visible) overlay = compose();
+    for (const track of sequence) {
+      if (paused || !visible || document.hidden) track.pause();
+      else track.play();
+    }
+  }
+  stage.querySelector('img').addEventListener('load', event => {
+    if (overlay) overlay.src = event.target.currentSrc;
+  });
+  toggle.addEventListener('click', () => {
+    paused = !paused;
+    toggle.classList.toggle('paused', paused);
+    toggle.setAttribute('aria-label', (paused ? 'Retomar' : 'Pausar') + ' animação da BMW');
+    sync();
+  });
+  new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; sync(); }).observe(stage);
+  document.addEventListener('visibilitychange', sync);
+  prefersMotion.addEventListener('change', sync);
+  navigator.connection?.addEventListener('change', sync);
 }

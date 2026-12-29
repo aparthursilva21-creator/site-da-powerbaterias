@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { addBatteryDetails } from './battery-details.js';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 
@@ -21,8 +22,8 @@ export function setupBattery(destination, section, onPosition, onFailure) {
   const scene = new THREE.Scene();
   scene.background = new THREE.Color('#101410');
   const camera = new THREE.OrthographicCamera(-3, 3, 2, -2, .1, 40);
-  camera.position.set(5.6, 3.7, 6.5);
-  camera.lookAt(0, .35, 0);
+  camera.position.set(3.8, 3.35, 7.2);
+  camera.lookAt(0, .1, 0);
   scene.add(new THREE.HemisphereLight('#edfff2', '#151914', 1.3));
   const key = new THREE.DirectionalLight('#f6fcf3', 2.4);
   key.position.set(-2, 8, 6);
@@ -30,7 +31,11 @@ export function setupBattery(destination, section, onPosition, onFailure) {
   const rim = new THREE.DirectionalLight('#91d16c', 2.3);
   rim.position.set(3, 3, -5);
   scene.add(rim);
+  const softbox = new THREE.DirectionalLight('#d9e3ff', 2.1);
+  softbox.position.set(5, 4, 1);
+  scene.add(softbox);
   const materials = {
+    red: new THREE.MeshStandardMaterial({ color: '#b82e1f', roughness: .42 }),
     polymer: new THREE.MeshStandardMaterial({ color: '#161c19', roughness: .5, metalness: .06 }),
     casing: new THREE.MeshStandardMaterial({ color: '#232b27', roughness: .47, metalness: .06 }),
     lead: new THREE.MeshStandardMaterial({ color: '#a7ada7', roughness: .43, metalness: .75 }),
@@ -45,7 +50,7 @@ export function setupBattery(destination, section, onPosition, onFailure) {
     new THREE.MeshStandardMaterial({ color: '#131913', roughness: .71, metalness: .1 })
   );
   floor.rotation.x = -Math.PI / 2;
-  floor.position.y = -.62;
+  floor.position.y = -.625;
   scene.add(floor);
 
   const shell = new THREE.Group();
@@ -53,6 +58,17 @@ export function setupBattery(destination, section, onPosition, onFailure) {
   const battery = new THREE.Group();
   battery.add(shell, top);
   scene.add(battery);
+
+  const shadowCanvas = document.createElement('canvas');
+  shadowCanvas.width = shadowCanvas.height = 256;
+  const paint = shadowCanvas.getContext('2d');
+  paint.filter = 'blur(10px)';
+  paint.fillRect(30, 31, 196, 194);
+  const contact = new THREE.Mesh(new THREE.PlaneGeometry(4.5, 2.55),
+    new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(shadowCanvas), transparent: true, depthWrite: false }));
+  contact.rotation.x = -Math.PI / 2;
+  contact.position.y = -.623;
+  battery.add(contact);
 
   const geometries = new Map();
   function box(parent, x, y, z, w, h, d, material, radius = .018) {
@@ -68,7 +84,7 @@ export function setupBattery(destination, section, onPosition, onFailure) {
   box(shell, 0, -.55, 0, 3.38, .14, 1.84, materials.casing, .05);
   for (const z of [-.87, .87]) {
     box(shell, 0, -.03, z, 3.35, 1.04, .1, materials.polymer, .03);
-    for (let x = -1.36; x < 1.5; x += .24) box(shell, x, -.12, z * 1.064, .027, .65, .035, materials.casing);
+    for (const x of [-1.56, -1.48, 1.48, 1.56]) box(shell, x, -.12, z * 1.064, .027, .65, .035, materials.casing);
   }
   for (const x of [-1.63, 1.63]) {
     box(shell, x, -.03, 0, .11, 1.04, 1.74, materials.polymer, .03);
@@ -79,11 +95,20 @@ export function setupBattery(destination, section, onPosition, onFailure) {
 
   box(top, 0, .56, 0, 3.43, .17, 1.89, materials.polymer, .055);
   box(top, 0, .662, .05, 3.25, .055, 1.76, materials.casing, .025);
+  addBatteryDetails(shell, top, { length: 3.37, width: 1.84, height: 1.095, lid: .69, base: -.62, lengthOnX: true });
+  for (const z of [-.34, .34]) {
+    for (const x of [-.63, 0, .63]) {
+      const cap = new THREE.Mesh(new THREE.CylinderGeometry(.106, .12, .06, 24), materials.polymer);
+      cap.position.set(x, .713, z);
+      top.add(cap);
+      box(top, x, .743, z, .16, .008, .028, materials.casing);
+    }
+  }
   for (const x of [-1.33, 1.33]) {
     const terminal = new THREE.Mesh(new THREE.CylinderGeometry(.085, .11, .15, 24), materials.lead);
     terminal.position.set(x, .754, .62);
     top.add(terminal);
-    box(top, x, .693, .62, .27, .05, .27, materials.polymer, .025);
+    box(top, x, .693, .62, .27, .05, .27, x > 0 ? materials.red : materials.polymer, .025);
     box(top, x, .692, .39, .14, .019, .027, materials.lead);
     if (x > 0) box(top, x, .693, .39, .027, .019, .14, materials.lead);
   }
@@ -117,6 +142,18 @@ export function setupBattery(destination, section, onPosition, onFailure) {
 
   let visible = true;
   let position = 0;
+  let rotation = 0;
+  let aspect = 1;
+  function frame(opened) {
+    // Track the lid halfway so the plates and base stay in frame at any angle.
+    camera.position.y = 3.35 + .64 * opened;
+    const vertical = Math.max(1.54 + .65 * opened, 2.24 / aspect);
+    camera.left = -vertical * aspect;
+    camera.right = vertical * aspect;
+    camera.top = vertical;
+    camera.bottom = -vertical;
+    camera.updateProjectionMatrix();
+  }
   let disposed = false;
   let scrollTrigger;
   let scrollTween;
@@ -130,7 +167,8 @@ export function setupBattery(destination, section, onPosition, onFailure) {
     const exposed = easing(position, .22, .86);
     const separated = easing(position, .56, 1);
     top.position.y = 1.28 * opened;
-    battery.rotation.y = -.16 * opened;
+    battery.rotation.y = rotation - .16 * opened;
+    frame(opened);
     bridges.position.y = .59 * exposed;
     materials.connection.emissiveIntensity = .65 * exposed;
     for (const { pack, layers, x, z } of cells) {
@@ -144,14 +182,9 @@ export function setupBattery(destination, section, onPosition, onFailure) {
     if (disposed) return;
     const { width, height } = destination.getBoundingClientRect();
     if (!width || !height) return;
-    const aspect = width / height;
-    const vertical = Math.max(1.44, 2.42 / aspect);
-    camera.left = -vertical * aspect;
-    camera.right = vertical * aspect;
-    camera.top = vertical;
-    camera.bottom = -vertical;
+    aspect = width / height;
+    frame(easing(position, 0, .65));
     renderer.setSize(width, height, false);
-    camera.updateProjectionMatrix();
     render();
   }
 
@@ -198,7 +231,7 @@ export function setupBattery(destination, section, onPosition, onFailure) {
       }
     });
     usedGeometries.forEach(geometry => geometry.dispose());
-    usedMaterials.forEach(material => material.dispose());
+    usedMaterials.forEach(material => { material.map?.dispose(); material.dispose(); });
     renderer.dispose();
     renderer.forceContextLoss();
     canvas.remove();
@@ -213,5 +246,9 @@ export function setupBattery(destination, section, onPosition, onFailure) {
 
   canvas.addEventListener('webglcontextlost', contextLost);
   resize();
-  return { setPosition, followScroll, dispose };
+  function turn(degrees) {
+    rotation = THREE.MathUtils.degToRad(degrees);
+    setPosition(position);
+  }
+  return { setPosition, turn, followScroll, dispose };
 }

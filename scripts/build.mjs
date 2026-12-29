@@ -44,12 +44,19 @@ function links(items, current) {
 
 function header(page) {
   const active = page.path.startsWith('produto-') ? 'baterias.html' : page.path;
-  const menuLinks = links(nav, active);
+  const isHome = page.path === 'index.html';
+  const items = isHome ? [
+    ...nav.slice(0, 4), ['power-sos.html', 'Socorro'], ['sobre.html', 'Sobre Nós'], ['contato.html', 'A Loja']
+  ] : nav;
+  const contact = isHome
+    ? action(wa(), 'WhatsApp', { variant: 'home-contact', external: true, icon: 'whatsapp' })
+    : `<a class="button header-sos" href="./power-sos.html"${page.path === 'power-sos.html' ? ' aria-current="page"' : ''}>${icon('bolt')} Power SOS</a>`;
+  const menuLinks = links(items, active);
   return `<header class="site-header"><div class="wrap header-row">
     ${logo()}
     <nav class="site-nav" aria-label="Navegação principal">${menuLinks}</nav>
     <div class="header-actions">
-      <a class="button header-sos" href="./power-sos.html"${page.path === 'power-sos.html' ? ' aria-current="page"' : ''}>${icon('bolt')} Power SOS</a>
+      ${contact}
       <details class="mobile-menu">
         <summary class="menu-toggle" data-menu aria-controls="site-mobile-nav" aria-label="Menu de navegação"><span class="menu-bars">${icon('menu')}</span><span class="menu-close">${icon('close')}</span></summary>
         <nav class="site-mobile-nav" id="site-mobile-nav" aria-label="Navegação principal">${menuLinks}</nav>

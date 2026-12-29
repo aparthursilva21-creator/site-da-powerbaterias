@@ -1,6 +1,7 @@
 // Cofre do motor procedural (Three.js). Tudo é construído DENTRO do volume sob o capô:
 //  x: -0.64..+0.64 | y: 0.33..0.80 | z: 1.00..2.18 (frente do carro = +z).
 // O grupo fica invisível com o capô fechado, então nada atravessa a carroceria.
+import { addBatteryDetails } from './battery-details.js';
 import * as THREE from 'three';
 
 const M = (color, metalness = 0.2, roughness = 0.6, extra = {}) =>
@@ -77,15 +78,9 @@ export function buildEngineBay() {
   for (let i = 0; i < 4; i++) box(0.01, 0.2, 0.285, MAT.aluDark, EX - 0.195 + i * 0.13, 0.46, EZ, { shadow: false });
   rb(0.5, 0.11, 0.27, 0.012, MAT.aluDark, EX, 0.615, EZ);               // cabeçote
   // tampa plástica do motor (engine cover) — o elemento que mais "diz motor" visto de cima
-  const logo = canvasTex(512, 256, (c, w, h) => {
-    c.fillStyle = '#101113'; c.fillRect(0, 0, w, h);
-    for (let i = 0; i < 2500; i++) { c.fillStyle = `rgba(255,255,255,${Math.random() * 0.05})`; c.fillRect(Math.random() * w, Math.random() * h, 2, 2); }
-    c.fillStyle = '#c9ced4'; c.font = '800 60px sans-serif'; c.textAlign = 'center'; c.fillText('MOTOR', w / 2, 120);
-    c.fillStyle = '#39ff6a'; c.font = '700 30px sans-serif'; c.fillText('ILUSTRATIVO', w / 2, 172); });
   rb(0.47, 0.06, 0.3, 0.035, MAT.plastic, EX, 0.725, EZ);
   rb(0.4, 0.03, 0.24, 0.03, MAT.plasticRough, EX, 0.765, EZ);
   for (let i = 0; i < 6; i++) box(0.38, 0.006, 0.012, MAT.plastic, EX, 0.782, EZ - 0.1 + i * 0.04, { shadow: false });
-  add(new THREE.PlaneGeometry(0.2, 0.09), new THREE.MeshStandardMaterial({ map: logo, roughness: 0.5, metalness: 0.3 }), EX, 0.7835, EZ + 0.02, { rx: -Math.PI / 2, shadow: false });
   cyl(0.03, 0.03, 0.035, MAT.plastic, EX - 0.15, 0.795, EZ + 0.05, 'y', 20);                 // bocal de óleo
   cyl(0.022, 0.022, 0.012, MAT.yellow, EX - 0.15, 0.82, EZ + 0.05, 'y', 20, { shadow: false });
   for (let i = 0; i < 4; i++) bolt(EX - 0.17 + i * 0.113, 0.783, EZ + 0.12 + (i % 2 ? 0.004 : 0), 0.008);
@@ -150,9 +145,25 @@ export function buildEngineBay() {
   tube([[0.43, 0.42, 1.97], [0.3, 0.42, 1.92], [0.18, 0.43, 1.8], [EX + 0.2, 0.42, EZ + 0.15]], 0.022, MAT.rubber, 40, 12);          // mangueira inferior
   clamp(-0.43, 0.65, 1.97, 'y', 0.028); clamp(0.43, 0.4, 1.97, 'y', 0.028);
 
+  // Mangote sanfonado e chicotes entre o painel corta-fogo e o motor.
+  const intake = [[.12,.695,1.3],[.235,.72,1.33],[.31,.705,1.41],[.395,.694,1.43]];
+  tube(intake, .044, MAT.rubber);
+  const path = new THREE.CatmullRomCurve3(intake.map(p => new THREE.Vector3(...p)), false, 'catmullrom', .3);
+  for (let i = 0; i <= 18; i++) {
+    const t = i / 18;
+    const ring = cyl(.047, .047, .009, i % 18 ? MAT.plastic : MAT.alu, 0, 0, 0, 'y', 20);
+    ring.position.copy(path.getPointAt(t));
+    ring.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0), path.getTangentAt(t));
+  }
+  rb(.136,.2,.155,.015,MAT.plastic,.463,.615,1.466);
+  for (let i = 0; i < 4; i++) {
+    const y = .56 + i * .023;
+    tube([[.2,.4,1.7],[.22,y,1.55],[.2,y,1.23],[-.03,y,1.16],[-.4,y,1.1]], .009, MAT.rubber, 24, 8);
+  }
+
   // ───────── BANDEJA DA BATERIA (lado direito, como na foto de referência) ─────────
   const tray = new THREE.Group(); tray.name = 'Tray'; g.add(tray);
-  const TRAY_POS = new THREE.Vector3(0.405, 0.515, 1.72);
+  const TRAY_POS = new THREE.Vector3(0.389, 0.545, 1.72);
   tray.position.copy(TRAY_POS);
   let parts = [], glow = null;
   const trayMat = M(0x1b1e21, 0.6, 0.5), glowMat = new THREE.MeshBasicMaterial({ color: 0x39ff6a, transparent: true, opacity: 0, depthWrite: false });
@@ -169,9 +180,9 @@ export function buildEngineBay() {
     if (glow) tray.remove(glow);
     glow = new THREE.Mesh(new THREE.BoxGeometry(X + 0.035, 0.004, Z + 0.035), glowMat); glow.position.y = 0.008; tray.add(glow); glowMat.opacity = 0;
     tray.userData.bay = bay; }
-  setTray({ trayL: 0.26, trayW: 0.19, maxH: 0.2, recommendedAh: [60, 60] });
+  setTray({ trayL: 0.27, trayW: 0.19, maxH: 0.2, recommendedAh: [60, 60] });
 
-  g.userData.tray = tray; g.userData.trayTop = TRAY_POS.y + 0.012; g.userData.trayBorder = BORDER; g.userData.trayPos = TRAY_POS; g.userData.setTray = setTray;
+  g.userData.tray = tray; g.userData.trayTop = TRAY_POS.y + 0.006; g.userData.trayBorder = BORDER; g.userData.trayPos = TRAY_POS; g.userData.setTray = setTray;
   g.userData.setGlow = (hex, o) => { glowMat.color.setHex(hex); glowMat.opacity = o; };
   attachBayClip(g);
   return g;
@@ -222,15 +233,6 @@ export function buildBattery(bat, color = 0x121416) {
   const sign = (txt, color2) => canvasTex(64, 64, (c, w, h) => { c.clearRect(0, 0, w, h); c.fillStyle = color2; c.font = '800 54px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(txt, w / 2, h / 2 + 3); });
   for (const [t, c2, z] of [['+', '#ff4a3a', tz - 0.03], ['−', '#e6e9ec', -tz + 0.03]])
     put(new THREE.PlaneGeometry(0.022, 0.022), new THREE.MeshBasicMaterial({ map: sign(t, c2), transparent: true, depthWrite: false }), tx, H + 0.0062, z, false).rotation.x = -Math.PI / 2;
-  // etiqueta nas duas laterais longas
-  const label = canvasTex(1024, 512, (c, w, h) => {
-    c.fillStyle = '#202326'; c.fillRect(0, 0, w, h);
-    c.fillStyle = '#9eea68'; c.fillRect(0, 0, w, 28);
-    c.textAlign = 'center'; c.textBaseline = 'middle';
-    c.fillStyle = '#fff'; c.font = '800 105px sans-serif'; c.fillText('BATERIA', w / 2, 230);
-    c.fillStyle = '#dadfe1'; c.font = '700 64px sans-serif'; c.fillText('ILUSTRATIVA', w / 2, 360);
-  });
-  const labMat = new THREE.MeshStandardMaterial({ map: label, roughness: 0.4 });
-  for (const s of [-1, 1]) { const lab = put(new THREE.PlaneGeometry(L * 0.84, caseH * 0.62), labMat, s * (W / 2 + 0.0012), caseH * 0.5, 0, false); lab.rotation.y = s * Math.PI / 2; }
+  addBatteryDetails(grp, grp, { length: L, width: W, height: caseH, lid: H + .006 });
   grp.userData.bodyMat = bodyMat; return grp;
 }

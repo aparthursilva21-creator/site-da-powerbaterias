@@ -24,6 +24,7 @@ const icons = {
   bolt: '<path d="m13 2-9 12h7l-1 8 10-12h-7l1-8Z"/>',
   pin: '<path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/>',
   battery: '<rect x="3" y="7" width="17" height="11" rx="2"/><path d="M21 11h1v3h-1M6 12.5h4m4 0h3m-1.5-1.5v3"/>',
+  car: '<path d="m4 11 2.5-5h11L20 11M4 11h16a1 1 0 0 1 1 1v5H3v-5a1 1 0 0 1 1-1Zm1 6v2m14-2v2M6 14h2m8 0h2"/>',
   menu: '<path d="M3 7h18M3 12h18M3 17h18"/>',
   close: '<path d="m6 6 12 12M18 6 6 18"/>',
   play: '<path d="m8 5 11 7-11 7V5Z"/>',

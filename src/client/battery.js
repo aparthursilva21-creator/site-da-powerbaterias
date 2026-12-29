@@ -8,6 +8,7 @@ if (section) {
   const controls = section.querySelector('.battery-interaction');
   const scroll = section.querySelector('[data-battery-scroll]');
   const slider = section.querySelector('input[type="range"]');
+  const rotation = section.querySelector('#battery-rotation');
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
 
   const updateSlider = value => {
@@ -41,7 +42,14 @@ if (section) {
         experience.followScroll(active);
       };
       scroll.hidden = motion.matches;
-      setScroll(true);
+      setScroll(false);
+      updateSlider(0);
+      rotation.value = '0';
+      rotation.setAttribute('aria-valuetext', '0 graus');
+      rotation.addEventListener('input', () => {
+        experience.turn(Number(rotation.value));
+        rotation.setAttribute('aria-valuetext', rotation.value + ' graus');
+      }, { signal: signal.signal });
       slider.focus({ preventScroll: true });
 
       scroll.addEventListener('click', () => setScroll(scroll.getAttribute('aria-pressed') !== 'true'), { signal: signal.signal });

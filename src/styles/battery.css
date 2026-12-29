@@ -17,10 +17,15 @@
 .battery-stage--loaded .battery-poster{visibility:hidden}
 .battery-figure figcaption{margin-top:.6rem;color:var(--muted,#a1a1aa);font-size:.875rem}
 .battery-controls{margin-top:1rem}
-.battery-interaction{display:flex;align-items:center;gap:.8rem;flex-wrap:wrap}
+.battery-interaction{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:.5rem .85rem}
 .battery-interaction[hidden]{display:none}
-.battery-interaction input{flex:1;min-width:90px;height:32px;accent-color:var(--accent)}
+.battery-interaction input{width:100%;min-width:0;height:44px;accent-color:var(--accent)}
 .battery-interaction button[aria-pressed="true"]{border-color:var(--accent);color:var(--accent)}
 .battery-status:empty{display:none}
 .battery-status:not(:empty){margin:.65rem 0 0;color:#c6c9c5}
 @media (max-width:850px){.battery-layout{grid-template-columns:1fr;gap:1.8rem}.battery-visual{max-width:680px}.battery-explainer h2 br{display:none}}
+
+.battery-interaction button{grid-column:1/-1;justify-self:start}
+.battery-stage--loaded{border-color:transparent;mask-image:radial-gradient(ellipse 71% 72%,black 63%,transparent 99%)}
+.battery-reference{margin-top:1rem}
+@media(max-width:520px){.battery-stage{aspect-ratio:1.18}.battery-interaction{font-size:.875rem}}

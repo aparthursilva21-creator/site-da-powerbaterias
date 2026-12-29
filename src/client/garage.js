@@ -5,9 +5,10 @@ const garageHeading = 'Olá! Fiz uma consulta pelo Power Garage da Power Bateria
 const typeNames = ['Carro', 'SUV', 'Picape', 'Moto', 'Caminhão', 'Utilitário'];
 const stopLabels = { sim: 'Sim', não: 'Não' };
 const statuses = {
-  compatible: ['✓', 'Compatibilidade identificada'],
+  compatible: ['✓', 'Compatível com seu veículo'],
+  fitOnly: ['!', 'Encaixa, mas não é a recomendada para seu veículo'],
   confirm: ['!', 'Necessita confirmação técnica'],
-  incompatible: ['×', 'Incompatível'],
+  incompatible: ['×', 'Bateria incompatível'],
   unknown: ['–', 'Dados indisponíveis']
 };
 const dateFormatter = new Intl.DateTimeFormat('pt-BR', { timeZone: 'UTC' });
@@ -71,6 +72,7 @@ function renderRequirements(application, result) {
     ['Polaridade', spec.polarity],
     ['Posição dos terminais', spec.terminalPosition],
     ['Tipo de terminal', spec.terminalType],
+    ['Fixação', spec.fixation],
     ['Referência original', spec.oemModel]
   ].filter(([, value]) => value);
   if (entries.length) {
@@ -125,7 +127,11 @@ function renderResult({ selection, result, application, selectedProduct, product
   result.dataset.status = evaluation.status;
   result.replaceChildren(node('h2', title || 'Resultado da consulta'), badge, node('p', evaluation.reason));
   if (selection.startStop) result.append(node('p', 'Sistema Start-Stop: ' + stopLabels[selection.startStop] + '.'));
-  if (selectedProduct) result.append(node('p', 'Bateria consultada: ' + selectedProduct.brand + ' ' + selectedProduct.model + '.'));
+  if (product) {
+    const details = [product.brand + ' ' + product.model, product.technology, product.capacityAh && product.capacityAh + ' Ah', product.voltage && product.voltage + ' V'];
+    result.append(node('p', details.filter(Boolean).join(' · '), 'garage-product'));
+    if (product.specNote) result.append(node('p', product.specNote, 'muted'));
+  }
 
   renderRequirements(application, result);
   if (availableCandidates.length) {
@@ -150,15 +156,24 @@ function renderResult({ selection, result, application, selectedProduct, product
     selection.version && 'Versão ou câmbio: ' + selection.version,
     selection.startStop && 'Start-Stop: ' + stopLabels[selection.startStop],
     product && 'Bateria consultada: ' + product.brand + ' ' + product.model,
-    'Gostaria de confirmar a compatibilidade e solicitar um orçamento.'
+    'Resultado da consulta: ' + status,
+    evaluation.status === 'incompatible' || evaluation.status === 'fitOnly'
+      ? 'Podem indicar uma alternativa adequada para meu veículo?'
+      : 'Gostaria de confirmar a compatibilidade e solicitar um orçamento.'
   ].filter(Boolean).join('\n\n');
   const contact = node('a', 'Confirmar com um especialista', 'button button--primary');
   contact.href = wa(message);
   contact.target = '_blank';
   contact.rel = 'noopener noreferrer';
-  result.append(contact);
+  badge.after(contact);
   result.hidden = false;
-  result.focus();
+  result.focus({ preventScroll: true });
+  const viewer = document.querySelector('[data-viewer]');
+  const illustrate = viewer && ['Carro', 'SUV', 'Picape'].includes(selection.type)
+    && (!viewer.querySelector('[data-viewer-canvas]').hidden || viewer.querySelector('[data-viewer-start]').disabled);
+  if (illustrate) viewer.dispatchEvent(new Event('garage:consult-request'));
+  const mobile = matchMedia('(max-width: 48rem)').matches;
+  (mobile && illustrate ? viewer : result).scrollIntoView({ block: 'start' });
 }
 
 async function initConsultation() {
@@ -224,18 +239,39 @@ function initViewer() {
   poster.addEventListener('error', hideBrokenPoster, { once: true });
   if (poster.complete && !poster.naturalWidth) hideBrokenPoster();
 
-  start.addEventListener('click', async () => {
+  let consultationPending = false;
+  viewer.addEventListener('garage:consult-request', () => {
+    if (start.disabled) consultationPending = true;
+    else viewer.dispatchEvent(new Event('garage:consult'));
+  });
+  document.querySelector('#garage-consulta')?.addEventListener('change', () => {
+    consultationPending = false;
+  });
+
+  async function loadViewer() {
+    if (start.disabled || start.hidden) return;
     start.disabled = true;
     status.textContent = 'Carregando o estúdio 3D…';
     try {
       const { mountViewer } = await import('./viewer.js');
       await mountViewer(viewer);
+      if (consultationPending) viewer.dispatchEvent(new Event('garage:consult'));
     } catch {
       status.textContent = 'O modelo 3D não carregou. A consulta de compatibilidade continua disponível.';
     } finally {
+      consultationPending = false;
       start.disabled = false;
     }
-  });
+  }
+  start.addEventListener('click', loadViewer);
+  if (!navigator.connection?.saveData && !matchMedia('(prefers-reduced-motion: reduce)').matches && 'IntersectionObserver' in window) {
+    const observer = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) return;
+      observer.disconnect();
+      void loadViewer();
+    });
+    observer.observe(viewer);
+  }
 }
 
 void initConsultation();
