@@ -234,7 +234,7 @@ def hero_video_configured():
     return mode.strip() == "true"
 
 
-def test_static_hero(browser, base, offline, screenshots):
+def test_layered_hero(browser, base, offline, screenshots):
     posters = {}
     for width, height, touch in HERO_VIEWPORTS:
         context = browser.new_context(
@@ -301,6 +301,15 @@ def test_static_hero(browser, base, offline, screenshots):
             page.screenshot(path=str(Path(screenshots) / f"power-gate1-{width}x{height}.png"))
 
         if width == 390:
+            toggle = hero.locator(".scene-toggle")
+            toggle.click()
+            tracks = "document.querySelector('.exposure').getAnimations({subtree:true})"
+            page.wait_for_function(f"{tracks}.length > 0 && {tracks}.every(a => a.playState === 'paused')")
+            toggle.click()
+            page.wait_for_function(f"{tracks}.every(a => a.playState === 'running')")
+            page.emulate_media(reduced_motion="reduce")
+            expect(toggle).to_be_hidden()
+            assert page.evaluate(f"{tracks}.length") == 0
             garage.tap()
             expect(page).to_have_url(re.compile(r"/power-garage\.html$"))
             page.go_back()
@@ -608,8 +617,8 @@ def main():
             test_hero_media_failure(browser, base, offline)
             print("Filme: reprodução sem som, pausa, retomada, economia de dados, movimento reduzido e fallback de mídia.")
         else:
-            test_static_hero(browser, base, offline, screenshots)
-            print("Hero estático: seis formatos, imagem responsiva, CTAs por teclado e toque e nenhuma requisição de vídeo ou 3D.")
+            test_layered_hero(browser, base, offline, screenshots)
+            print("BMW em camadas: seis formatos, imagem responsiva, CTAs por teclado e toque e nenhuma requisição de vídeo ou 3D.")
         test_responsive(page, base)
         print(f"Layout Chromium: {len(ROUTES)} rotas × {len(WIDTHS)} larguras.")
         test_navigation(page, base)
