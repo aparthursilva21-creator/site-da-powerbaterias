@@ -1,5 +1,6 @@
+import { gzipSync } from 'node:zlib';
 import { createHash } from 'node:crypto';
-import { access, cp, mkdir, readdir, rm, writeFile } from 'node:fs/promises';
+import { access, cp, readFile, mkdir, readdir, rm, writeFile } from 'node:fs/promises';
 import { URL } from 'node:url';
 import { build } from 'esbuild';
 import { action, escape, icon, site, wa } from '../src/shared.mjs';
@@ -176,6 +177,8 @@ await mkdir(output, { recursive: true });
 await cp(fromRoot('public'), output, { recursive: true });
 const data = new URL('assets/data/', output);
 await mkdir(data, { recursive: true });
+const sedan = new URL('assets/models/sport-sedan-hood.glb', output);
+await writeFile(new URL(sedan.href + '.gz'), gzipSync(await readFile(sedan), { level: 9 }));
 for (const file of await readdir(fromRoot('src/data/'))) {
   if (file.endsWith('.json')) await cp(fromRoot(`src/data/${file}`), new URL(file, data));
 }

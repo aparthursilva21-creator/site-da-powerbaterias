@@ -71,8 +71,8 @@
   pointer-events: none;
   content: '';
   background:
-    radial-gradient(ellipse 57% 55% at 50% 51%, transparent 64%, var(--black) 100%),
-    linear-gradient(180deg, var(--black), transparent 15%, transparent 83%, var(--black));
+    radial-gradient(ellipse 64% 64% at 50% 51%, transparent 81%, var(--black) 100%),
+    linear-gradient(180deg, var(--black), transparent 15%, transparent 94%, var(--black));
 }
 .garage-stage-label {
   position: absolute;
@@ -135,4 +135,18 @@
 }
 @media (max-width: 22rem) {
   .garage-fields { grid-template-columns: minmax(0, 1fr); }
+}
+
+.studio-loader {
+  position: absolute; inset: 0; z-index: 3; display: grid;
+  place-content: center; gap: 1rem; text-align: center;
+  background: radial-gradient(ellipse at 50% 65%, #101b14, var(--black) 65%);
+  font-size: .85rem; letter-spacing: .04em;
+}
+.studio-loader progress { accent-color: #87ee2e; height: .35rem; width: 100%; }
+.garage-viewer-controls [data-spin] { color: #a7f976; min-width: 7.8rem; }
+.garage-viewer-controls { display: grid; grid-template-columns: repeat(4,1fr); }
+.garage-viewer-controls .button { padding-inline: .35rem; }
+@media (max-width: 68rem) {
+  .garage-viewer-controls { grid-template-columns: repeat(2,1fr); }
 }

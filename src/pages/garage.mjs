@@ -37,16 +37,18 @@ const garageViewer = `
   <figure class="garage-viewer" data-viewer data-model="./assets/models/sport-sedan-hood.glb">
     <div class="garage-stage">
       ${photo('./assets/images/hero-mobile.webp', '', { className: 'garage-poster', width: 840, height: 626, eager: true }).replace('<img ', '<img data-viewer-poster ')}
+      <div class="studio-loader" data-loading hidden aria-hidden="true">Preparando o showroom<progress max="100"></progress></div>
       <div class="garage-canvas" data-viewer-canvas hidden></div>
-      <p class="garage-stage-label">Sedã ilustrativo</p>
+      <p class="garage-stage-label">Sedã esportivo · 3D</p>
       <button type="button" class="button button--secondary garage-viewer-start" data-viewer-start hidden>Explorar em 3D</button>
     </div>
     <figcaption>
       <p class="garage-viewer-status muted" data-viewer-status role="status"></p>
       <div class="garage-viewer-controls" data-viewer-controls hidden>
-        <button type="button" class="button button--secondary" data-viewer-reset>Redefinir câmera</button>
+        <button type="button" class="button button--secondary" data-spin>Pausar giro</button>
+        <button type="button" class="button button--secondary" data-viewer-reset>Vista inicial</button>
         <button type="button" class="button button--secondary" data-viewer-hood hidden>Abrir capô</button>
-        <button type="button" class="button button--secondary" data-viewer-install hidden>Ver instalação ilustrada</button>
+        <button type="button" class="button button--secondary" data-viewer-install hidden>Ver bateria</button>
       </div>
       <p class="garage-caption muted">Sedã e compartimento ilustrativos. Consulte a ficha técnica do veículo para confirmar a aplicação.</p>
       <p class="garage-credit muted" data-viewer-credit hidden>
