@@ -1,12 +1,11 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import gsap from 'gsap';
-import { buildTurntable, loadSedan } from './showroom.js';
+import { buildTurntable, loadSedan, studioRig, detailFront } from './showroom.js';
 import { buildEngineBay, buildBattery, updateBayClip } from './garage-engine-bay.js';
 
-const heading = new THREE.Vector3(1, .32, 1.12).normalize();
+const heading = new THREE.Vector3(1.12, .154, 1.14).normalize();
 const orbitInstructions = 'Arraste para girar ou use a pinça para aproximar. Com teclado, use as setas e as teclas + e −.';
 
 function disposeObject(root) {
@@ -72,23 +71,15 @@ function refineSeam(hood, body) {
 
 function studio(scene, renderer, floorHeight) {
   const pmrem = new THREE.PMREMGenerator(renderer);
-  const room = new RoomEnvironment();
-  // Long studio strips are reflected by the clear coat, even off-camera.
-  for (const side of [-1, 1]) {
-    const strip = new THREE.Mesh(new THREE.BoxGeometry(.14, .18, 9),
-      new THREE.MeshBasicMaterial({ color: side < 0 ? 0x51ff86 : 0xf1faff }));
-    strip.material.color.multiplyScalar(9);
-    strip.position.set(side * 3.8, side < 0 ? 1.4 : 3, 0);
-    room.add(strip);
-  }
+  const room = studioRig();
   const environment = pmrem.fromScene(room, .02, .1, 100, { size: renderer.shadowMap.enabled ? 256 : 128 });
-  room.dispose();
+  disposeObject(room);
   pmrem.dispose();
   scene.environment = environment.texture;
   scene.environmentIntensity = .64;
-  scene.background = new THREE.Color(0x080a0b);
-  scene.fog = new THREE.Fog(0x080a0b, 10, 22);
-  scene.add(new THREE.HemisphereLight(0xdbe4e0, 0x202623, 1.25));
+  scene.background = new THREE.Color(0x0c1012);
+  scene.fog = new THREE.Fog(0x0c1012, 14, 25);
+  scene.add(new THREE.HemisphereLight(0xdbe4e0, 0x444950, 1.2));
   const key = new THREE.DirectionalLight(0xffffff, 2.2);
   key.position.set(5, 7, -1);
   key.castShadow = true;
@@ -118,6 +109,15 @@ function studio(scene, renderer, floorHeight) {
     new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(contact), transparent: true, depthWrite: false }));
   shadow.rotateX(-Math.PI / 2);
   shadow.position.y = floorHeight + .002;
+  // Wheel centres come from the four GLB nodes (x ±.8, z ±1.43).
+  const footprint = new THREE.PlaneGeometry(.62,.96);
+  for (const x of [-.8,.8]) {
+    for (const z of [-1.43,1.43]) {
+      const patch = new THREE.Mesh(footprint,shadow.material);
+      patch.position.set(x,z,.001);
+      shadow.add(patch);
+    }
+  }
   scene.add(shadow);
   const bayLight = new THREE.SpotLight(0xffffff, 0, 8, .5, .55, 2);
   bayLight.position.set(1, 3.2, 3.8);
@@ -157,7 +157,7 @@ export async function mountViewer(viewer) {
   canvas.setAttribute('aria-label', 'Sedã ilustrativo em 3D. Use as setas para girar e mais ou menos para aproximar ou afastar.');
   canvas.setAttribute('aria-keyshortcuts', 'ArrowLeft ArrowRight ArrowUp ArrowDown + -');
   const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(33, 1, .08, 80);
+  const camera = new THREE.PerspectiveCamera(24, 1, .08, 80);
   let controls, resizeObserver, visibilityObserver, animation, lighting;
   let visible = true;
   let disposed = false;
@@ -203,7 +203,7 @@ export async function mountViewer(viewer) {
     const hood = car.getObjectByName('Hood');
     const hoodBase = hood?.rotation.x ?? 0;
     const paint = new THREE.MeshPhysicalMaterial({
-      color: 0x070a0e, metalness: .83, roughness: .19, clearcoat: 1, clearcoatRoughness: .085
+      color: 0x111820, metalness: .68, roughness: .21, clearcoat: 1, clearcoatRoughness: .06
     });
     let body;
     const lamps = new Set();
@@ -215,20 +215,27 @@ export async function mountViewer(viewer) {
         if (mesh !== hood) body = mesh;
       }
       if (material.name === 'Glass') {
-        material.opacity = .66;
+        material.opacity = .74;
         material.depthWrite = false;
       }
       if (material.name.startsWith('Alloy')) {
-        material.color.set(0x171b20);
+        material.color.set(0x303741);
         material.metalness = .84;
         material.roughness = .26;
       }
+      if (material.name === 'Plate') {
+        material.map = null;
+        material.color.set(0x292f33);
+      }
+      if (material.name === 'Mesh_Hex') material.color.set(0x0d1013);
+      if (material.name === 'Seat_Insert_Red') material.color.set(0x24282a);
       if (material.name === 'LED_Red') material.emissive.set(0xcb0c05);
       if (['LED','Projector'].includes(material.name)) lamps.add(material);
       if (economical && material.normalMap && /Seat|Carpet|Trim|Skin/.test(material.name)) material.normalMap = null;
       if (material.name === 'LED') material.emissive.set(0xddeaff).multiplyScalar(2);
       if (material.name === 'Projector') material.emissive.set(0xa5cbfa).multiplyScalar(1.6);
     });
+    const lightProjectors = detailFront(car, lamps);
     // The GLB only provides the outward-facing skin. Line its reverse with insulation.
     if (hood?.isMesh) {
       if (body && hood.geometry.index) refineSeam(hood, body);
@@ -246,7 +253,7 @@ export async function mountViewer(viewer) {
     }
     car.traverse(object => {
       if (!object.isMesh) return;
-      object.castShadow = true;
+      object.castShadow = !object.material.isShaderMaterial;
       object.receiveShadow = true;
     });
     lighting = studio(scene, renderer, bounds.min.y - .002);
@@ -262,20 +269,21 @@ export async function mountViewer(viewer) {
     const table = buildTurntable(scene, bounds.min.y - .002, radius);
     function illuminate(amount) {
       table.illuminate(amount);
-      lighting.rim.intensity = 1.15 * amount;
-      lighting.key.intensity = .4 + 1.8 * amount;
+      lightProjectors(THREE.MathUtils.smoothstep(amount, .28, .96));
+      lighting.rim.intensity = 0.55 * amount;
+      lighting.key.intensity = .22 + 1.1 * amount;
       scene.environmentIntensity = .15 + .49 * amount;
-      for (const lamp of lamps) lamp.emissiveIntensity = THREE.MathUtils.smoothstep(amount, .28, .96);
+      for (const lamp of lamps) lamp.emissiveIntensity = 2.4 * THREE.MathUtils.smoothstep(amount, .28, .96);
     }
-    const defaultTarget = new THREE.Vector3(center.x, bounds.min.y + size.y * .30, center.z);
+    const defaultTarget = new THREE.Vector3(center.x, bounds.min.y + size.y * .43, center.z);
     const openTarget = new THREE.Vector3(0, .88, 1.46);
     const installTarget = new THREE.Vector3(.36, .66, 1.69);
     const bayDirection = new THREE.Vector3(.24, .81, .7).normalize();
-    const openPose = () => openTarget.clone().addScaledVector(bayDirection, 3.98 * Math.max(1, 1.15 / camera.aspect));
-    const installPose = () => installTarget.clone().addScaledVector(bayDirection, 1.69 * Math.max(1, 1.15 / camera.aspect));
+    const openPose = () => openTarget.clone().addScaledVector(bayDirection, 5.52 * Math.max(1, 1.15 / camera.aspect));
+    const installPose = () => installTarget.clone().addScaledVector(bayDirection, 2.35 * Math.max(1, 1.15 / camera.aspect));
     const defaultPose = () => {
       const shortFov = Math.atan(Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * Math.min(1.53, camera.aspect));
-      return defaultTarget.clone().addScaledVector(heading, radius / Math.sin(shortFov) * 1.105);
+      return defaultTarget.clone().addScaledVector(heading, radius / Math.sin(shortFov) * 1.075);
     };
     // Keep the model, turntable and camera on a single visible-time clock.
     // Sampling a paused timeline avoids stretching a slow GPU frame into minutes.
@@ -337,11 +345,11 @@ export async function mountViewer(viewer) {
       } else if (rotating) {
         const dt = Math.min(delta, .15);
         orbitTime += dt;
-        car.rotation.y = (car.rotation.y + dt * .105) % (2*Math.PI);
-        table.collar.rotation.y -= dt * .072;
+        car.rotation.y = (car.rotation.y + dt * .058) % (2*Math.PI);
+        table.collar.rotation.y -= dt * .042;
         lighting.shadow.rotation.z = car.rotation.y;
         // Integrate a shallow crane sweep without overriding a user's orbit.
-        camera.position.y += .15 * (Math.sin(orbitTime*.32) - Math.sin((orbitTime-dt)*.32));
+        camera.position.y += .055 * (Math.sin(orbitTime*.32) - Math.sin((orbitTime-dt)*.32));
         controls.update();
       }
       drawing = false;

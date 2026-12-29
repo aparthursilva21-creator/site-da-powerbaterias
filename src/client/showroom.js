@@ -10,7 +10,7 @@ export function buildTurntable(scene, height, radius) {
   const metal = new THREE.MeshStandardMaterial({ color: 0x161a1e, metalness: .8, roughness: .28 });
   const lip = new THREE.MeshStandardMaterial({ color: 0x566167, metalness: .95, roughness: .22 });
   const deck = new THREE.MeshPhysicalMaterial({ color: 0x0c1014, metalness: .18, roughness: .55, specularIntensity: .13 });
-  const neon = new THREE.MeshBasicMaterial({ color: 0x52ff80, toneMapped: false });
+  const neon = new THREE.MeshBasicMaterial({ color: 0x4eca70, toneMapped: false });
   const green = neon.color.clone();
   function add(parent, geometry, material, y) {
     const mesh = new THREE.Mesh(geometry, material);
@@ -46,8 +46,8 @@ export function buildTurntable(scene, height, radius) {
   });
   for (const side of [-1,1]) {
     const light = add(base,new THREE.PlaneGeometry(4,4),wash,1.8);
-    light.position.x = -2.6 + side*2.85;
-    light.position.z = -2.9 - side*2.54;
+    light.position.x = -2.9 + side*2.53;
+    light.position.z = -2.9 - side*2.53;
     light.rotation.y = .73;
   }
 
@@ -87,4 +87,80 @@ export async function loadSedan(loader, url, report) {
     }
   }
   return loader.loadAsync(url,progress);
+}
+
+// Reflections from narrow softboxes outline the panel curves without lighting
+// the entire upper hemisphere. Kept outside the visible scene.
+export function studioRig() {
+  const rig = new THREE.Scene();
+  rig.background = new THREE.Color(0x353e49);
+  const panel = (position, size, color, gain) => {
+    const material = new THREE.MeshBasicMaterial({ color, side: THREE.DoubleSide });
+    material.color.multiplyScalar(gain);
+    const box = new THREE.Mesh(new THREE.PlaneGeometry(...size), material);
+    box.position.set(...position);
+    box.lookAt(0,0,0);
+    rig.add(box);
+  };
+  for (const sign of [-1, 1]) {
+    panel([sign*4, 2.5, 0], [10,.26], 0xe6efff, 8);
+    panel([sign*4, .55, 0], [9,.09], 0x65ff94, 2);
+    panel([sign*3, 1, -4], [.18,4], 0x66ff97, 6);
+  }
+  panel([0, 3, -4], [9,.32], 0xf2f6ff, 6);
+  panel([0, .6, 5], [7,.48], 0xcbdfff, 3);
+  panel([-2, 5, 1], [.16,7], 0xffffff, 4);
+  panel([0,-1.3,5],[9,1.7],0xc6c9d0,.74);
+  for (const side of [-1,1]) {
+    panel([side*5,-.9,0],[10,1.05],0x9ca3ab,1.08);
+    panel([side*4,.09,0],[10,.14],0xb5ffd4,1.25);
+  }
+  return rig;
+}
+
+// Follow the curved upper intake of the Sport Sedan in its own coordinates.
+export function detailFront(car, lamps) {
+  const graphite = new THREE.MeshStandardMaterial({color:0x494d52, metalness:.55, roughness:.35});
+  const blades = new THREE.InstancedMesh(new THREE.BoxGeometry(.012,1,.018), graphite, 17);
+  const blade = new THREE.Object3D();
+  for (let i=-8; i<=8; i++) {
+    const x = i * .047;
+    const height = .216 - Math.max(0, Math.abs(x)-.31)*1.17;
+    blade.position.set(x,.532,2.28-.28*x*x);
+    blade.scale.set(i === 0 ? 1.9 : 1,height,1);
+    blade.rotation.x = -.22;
+    blade.updateMatrix();
+    blades.setMatrixAt(i+8,blade.matrix);
+  }
+  car.add(blades);
+  const white = new THREE.MeshStandardMaterial({color:0xe9f7ff,emissive:0xb8ddff,emissiveIntensity:3});
+  lamps.add(white);
+  // A shallow optical bloom follows each projector and vanishes from behind.
+  const bloom = new THREE.ShaderMaterial({
+    uniforms: { gain: { value: 0 } },
+    vertexShader: `varying vec2 p; varying float facing;
+      void main(){
+        p=uv-.5;
+        vec4 view=modelViewMatrix*vec4(position,1.);
+        facing=max(dot(normalize(normalMatrix*normal),normalize(-view.xyz)),0.);
+        gl_Position=projectionMatrix*view;
+      }`,
+    fragmentShader: `varying vec2 p; varying float facing; uniform float gain;
+      void main(){
+        float glow=exp(-length(p)*10.)+.38*exp(-length(p*vec2(4.,45.)));
+        gl_FragColor=vec4(.56,.78,1.,glow*gain*facing);
+      }`,
+    blending: THREE.AdditiveBlending, transparent:true, depthWrite:false
+  });
+  for (const sign of [-1,1]) {
+    const beam = new THREE.Mesh(new THREE.PlaneGeometry(.64,.38),bloom);
+    beam.position.set(sign*.61,.65,2.197);
+    beam.rotation.y = sign*.45;
+    car.add(beam);
+    const points = [[.501,.652,2.194],[.545,.616,2.193],[.625,.615,2.161],
+      [.665,.66,2.137],[.683,.616,2.13],[.749,.624,2.085],[.806,.664,2.026]];
+    const path = new THREE.CatmullRomCurve3(points.map(([x,y,z])=>new THREE.Vector3(sign*x,y,z)));
+    car.add(new THREE.Mesh(new THREE.TubeGeometry(path,36,.006,6,false),white));
+  }
+  return value => { bloom.uniforms.gain.value = value; };
 }
