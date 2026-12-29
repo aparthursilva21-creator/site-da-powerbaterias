@@ -90,7 +90,7 @@ function studio(scene, renderer, floorHeight) {
   rim.position.set(-2, 2, -4);
   const floor = new THREE.Mesh(
     new THREE.PlaneGeometry(36, 36),
-    new THREE.MeshStandardMaterial({ color: 0x101418, roughness: .64, metalness: .94, envMapIntensity: .12 })
+    new THREE.MeshStandardMaterial({ color: 0x101214, roughness: .96, metalness: .28, envMapIntensity: .05 })
   );
   floor.rotateX(-Math.PI / 2);
   floor.position.y = floorHeight;

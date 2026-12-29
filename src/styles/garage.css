@@ -71,7 +71,7 @@
   pointer-events: none;
   content: '';
   background:
-    linear-gradient(90deg, var(--black), transparent 7%, transparent 93%, var(--black)),
+    radial-gradient(ellipse 57% 55% at 50% 51%, transparent 64%, var(--black) 100%),
     linear-gradient(180deg, var(--black), transparent 15%, transparent 83%, var(--black));
 }
 .garage-stage-label {
