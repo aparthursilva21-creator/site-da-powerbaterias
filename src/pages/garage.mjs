@@ -2,7 +2,7 @@ import { action, icon, intro, photo, wa } from '../shared.mjs';
 
 const garageMessage = 'Olá! Gostaria de confirmar a compatibilidade de uma bateria pelo Power Garage e solicitar um orçamento.';
 const consultButton = action(wa(garageMessage), 'Falar com um especialista', { external: true, icon: 'whatsapp' });
-const select = (name, label, { placeholder = 'Selecione uma opção', optional = false, hidden = false } = {}) => `
+const select = (name, label, { placeholder = 'Selecione', optional = false, hidden = false } = {}) => `
   <label class="garage-field"${hidden ? ' hidden' : ''}>${label}
     <select name="${name}" ${optional ? '' : 'required'} disabled><option value="">${placeholder}</option></select>
   </label>`;
@@ -21,9 +21,9 @@ const garageForm = `
         ${select('engine', 'Motorização', { hidden: true })}
         ${select('version', 'Versão ou câmbio', { hidden: true })}
         ${select('startStop', 'Sistema Start-Stop', { placeholder: 'Não sei informar', optional: true, hidden: true })}
-        ${select('product', 'Bateria para comparar', { placeholder: 'Mostrar referências da base', optional: true })}
+        ${select('product', 'Bateria para comparar', { placeholder: 'Ver opções para o veículo', optional: true })}
       </div>
-      <button class="button button--primary" type="submit" disabled>${icon('battery')}Consultar compatibilidade</button>
+      <button class="button button--primary" type="submit" disabled>${icon('battery')}Consultar baterias</button>
     </form>
     <noscript><p>Ative o JavaScript para consultar a base. Você também pode confirmar a bateria por WhatsApp.</p></noscript>
     <details class="garage-manual" id="veiculo-fora-da-base">
@@ -38,7 +38,7 @@ const garageViewer = `
     <div class="garage-stage">
       ${photo('./assets/images/hero-mobile.webp', '', { className: 'garage-poster', width: 840, height: 626, eager: true }).replace('<img ', '<img data-viewer-poster ')}
       <div class="garage-canvas" data-viewer-canvas hidden></div>
-      <p class="garage-stage-label">Visualização ilustrativa</p>
+      <p class="garage-stage-label">Sedã ilustrativo</p>
       <button type="button" class="button button--secondary garage-viewer-start" data-viewer-start hidden>Explorar em 3D</button>
     </div>
     <figcaption>
@@ -64,15 +64,19 @@ export const pages = [{
   scripts: ['garage'],
   message: garageMessage,
   body: `
-    ${intro('Consulta de compatibilidade', 'Power Garage', 'Encontre referências de bateria para a configuração do seu veículo e confirme a aplicação com a equipe.')}
+    ${intro('Consulta de compatibilidade', 'Power Garage', '')}
     <section class="section garage-section" aria-label="Consulta e visualização automotiva">
       <div class="wrap">
-        <div class="garage-grid">${garageForm}${garageViewer}</div>
-        <section class="garage-result" id="garage-result" aria-label="Resultado da consulta" tabindex="-1" hidden></section>
+        <div class="garage-grid">
+          ${garageForm}
+          ${garageViewer}
+          <section class="garage-result" id="garage-result" aria-label="Resultado da consulta" tabindex="-1" hidden></section>
+        </div>
         <details class="garage-legend">
           <summary>Como interpretar o resultado</summary>
           <dl>
-            <div><dt>Compatibilidade identificada</dt><dd>Existe aplicação específica indicada por fonte técnica.</dd></div>
+            <div><dt>Compatível com seu veículo</dt><dd>Existe aplicação específica indicada por fonte técnica.</dd></div>
+            <div><dt>Encaixa, mas não é a recomendada</dt><dd>Há confirmação de encaixe físico, sem indicação elétrica para o veículo.</dd></div>
             <div><dt>Necessita confirmação técnica</dt><dd>Há uma indicação parcial ou requisitos que precisam de conferência.</dd></div>
             <div><dt>Incompatível</dt><dd>Foi identificada uma divergência em um requisito documentado.</dd></div>
             <div><dt>Dados indisponíveis</dt><dd>A base ainda não oferece evidência suficiente para essa consulta.</dd></div>

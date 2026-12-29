@@ -23,10 +23,22 @@ function technology(value) {
   return key === 'sli' || key === 'convencional' ? 'sli' : key;
 }
 
+const mountingFields = {
+  polarity: 'polaridade',
+  terminalPosition: 'posição dos terminais',
+  terminalType: 'tipo de terminal',
+  fixation: 'fixação'
+};
+
 function equipmentMismatch(requirements, product) {
   if (!product) return '';
   if (requirements.voltage && product.voltage && Number(requirements.voltage) !== Number(product.voltage)) {
     return 'A tensão do produto difere da tensão exigida pelo veículo.';
+  }
+  for (const [key, label] of Object.entries(mountingFields)) {
+    if (requirements[key] && product[key] && normalized(requirements[key]) !== normalized(product[key])) {
+      return 'O produto diverge do requisito de ' + label + ' do veículo.';
+    }
   }
   const requiredTechnology = technology(requirements.technology);
   const productTechnology = technology(product.technology);
@@ -51,7 +63,9 @@ function equipmentMismatch(requirements, product) {
 
 export function evaluateCompatibility(application, product, { startStop } = {}) {
   const applicationMatches = application && (!application.startStop || application.startStop === startStop);
-  if (!applicationMatches || !application.sources?.length || !application.checkedAt) {
+  if (!applicationMatches || !application.sources?.some(source => {
+    try { return new URL(source.url).protocol === 'https:'; } catch { return false; }
+  }) || !application.checkedAt || !Number.isFinite(Date.parse(application.checkedAt))) {
     return {
       status: 'unknown',
       reason: 'A base disponível não permite identificar uma aplicação para essa configuração.'
@@ -63,10 +77,26 @@ export function evaluateCompatibility(application, product, { startStop } = {}) 
   if (mismatch) return { status: 'incompatible', reason: mismatch };
 
   const candidate = product && application.candidates?.includes(product.id);
-  if (application.exact && candidate) {
+  const missingMount = Object.keys(mountingFields).some(key => requirements[key] && !product?.[key]);
+  const missingSize = ['length', 'width', 'height'].some(key => requirements.maxDimensionsMm?.[key] && !product?.dimensionsMm?.[key]);
+  const missingSpec = (requirements.voltage && !product?.voltage)
+    || (requirements.capacityAh && requirements.capacityAh !== product?.capacityAh)
+    || (requirements.minimumCapacityAh && !product?.capacityAh)
+    || (requirements.technology && technology(requirements.technology) !== technology(product?.technology))
+    || (requirements.minimumCca && (!product?.cca || !requirements.ccaStandard || requirements.ccaStandard !== product.ccaStandard));
+
+  if (application.exact && candidate && !missingMount && !missingSize && !missingSpec) {
     return {
       status: 'compatible',
       reason: 'A fonte técnica indica este produto para a configuração selecionada.'
+    };
+  }
+
+  // Medidas externas, sozinhas, não comprovam a montagem. Exigir o vínculo na fonte.
+  if (product && !candidate && application.physicalFitOnly?.includes(product.id) && !missingMount && !missingSize) {
+    return {
+      status: 'fitOnly',
+      reason: 'A fonte confirma o encaixe físico, mas não indica este modelo para a aplicação elétrica. Consulte a equipe antes da troca.'
     };
   }
 

@@ -85,3 +85,20 @@ test('base publicada liga veículos e baterias a fontes técnicas datadas', () =
   assert.equal(selectApplication(applications, tracker, 'sim')?.id, 'tracker-lt23-com-start-stop')
   assert.equal(selectApplication(applications, tracker, 'não')?.id, 'tracker23-sem-start-stop')
 })
+
+test('encaixe físico isolado exige vínculo explícito na fonte e não prevalece sobre divergências', () => {
+  const fit = { ...application, candidates: [], physicalFitOnly: [battery.id] }
+  assert.equal(evaluateCompatibility(fit, battery, startStop).status, 'fitOnly')
+  assert.equal(evaluateCompatibility(fit, { ...battery, voltage: 24 }, startStop).status, 'incompatible')
+  assert.equal(evaluateCompatibility(fit, { ...battery, dimensionsMm: null }, startStop).status, 'confirm')
+})
+
+test('conferir polaridade, fixação, terminais e dados ausentes mesmo em registros exatos', () => {
+  for (const key of ['polarity', 'fixation', 'terminalType', 'terminalPosition']) {
+    const checked = { ...application, requirements: { ...application.requirements, [key]: 'A' } }
+    assert.equal(evaluateCompatibility(checked, battery, startStop).status, 'confirm')
+    assert.equal(evaluateCompatibility(checked, { ...battery, [key]: 'B' }, startStop).status, 'incompatible')
+  }
+  assert.equal(evaluateCompatibility(application, { ...battery, ccaStandard: 'SAE' }, startStop).status, 'confirm')
+  assert.equal(evaluateCompatibility({ ...application, checkedAt: 'inválido' }, battery, startStop).status, 'unknown')
+})
