@@ -34,7 +34,7 @@ const garageForm = `
   </div>`;
 
 const garageViewer = `
-  <figure class="garage-viewer" data-viewer data-model="./assets/models/sport-sedan-hood.glb">
+  <figure class="garage-viewer" data-viewer data-model="./assets/models/power-executive.glb">
     <div class="garage-stage">
       ${photo('./assets/images/hero-mobile.webp', '', { className: 'garage-poster', width: 840, height: 626, eager: true }).replace('<img ', '<img data-viewer-poster ')}
       <div class="studio-loader" data-loading hidden aria-hidden="true">Preparando o showroom<progress max="100"></progress></div>
@@ -52,8 +52,8 @@ const garageViewer = `
       </div>
       <p class="garage-caption muted">Sedã e compartimento ilustrativos. Consulte a ficha técnica do veículo para confirmar a aplicação.</p>
       <p class="garage-credit muted" data-viewer-credit hidden>
-        Sport Sedan de <a href="https://vinish.dev/free-3d-models/" target="_blank" rel="noopener noreferrer">vinish.dev</a>,
-        <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>. Capô adaptado pelo projeto Power Garage.
+        Executive Sedan de <a href="https://vinish.dev/free-3d-models/" target="_blank" rel="noopener noreferrer">vinish.dev</a>,
+        <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>. Carroceria, rodas e capô adaptados pelo Power Garage.
       </p>
     </figcaption>
   </figure>`;

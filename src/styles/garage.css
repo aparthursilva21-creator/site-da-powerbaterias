@@ -4,7 +4,7 @@
 .garage-section { padding-top: 0; }
 .garage-grid {
   display: grid;
-  grid-template-columns: minmax(21rem, .78fr) minmax(0, 1.22fr);
+  grid-template-columns: minmax(20rem, .69fr) minmax(0, 1.31fr);
   gap: clamp(1rem, 3vw, 2.5rem);
   align-items: start;
 }
@@ -59,7 +59,7 @@
   position: relative;
   overflow: hidden;
   isolation: isolate;
-  min-height: clamp(17rem, min(35vw, 55vh), 38rem);
+  min-height: clamp(17rem, min(32vw, 53vh), 38rem);
   background: var(--black);
 }
 .garage-poster, .garage-canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
@@ -71,7 +71,7 @@
   pointer-events: none;
   content: '';
   background:
-    radial-gradient(ellipse 64% 64% at 50% 51%, transparent 81%, var(--black) 100%),
+    radial-gradient(ellipse 64% 64% at 50% 51%, transparent 89%, var(--black) 100%),
     linear-gradient(180deg, var(--black), transparent 15%, transparent 94%, var(--black));
 }
 .garage-stage-label {
@@ -128,7 +128,7 @@
   .garage-grid { grid-template-columns: minmax(0, 1fr); }
   .garage-viewer { position: static; grid-column: 1; grid-row: 1; }
   .garage-grid:has(.garage-result:not([hidden])) .garage-viewer { grid-row: 2; }
-  .garage-stage { min-height: clamp(15rem, 70vw, 27rem); }
+  .garage-stage { min-height: clamp(15rem, 60vw, 25rem); }
   .garage-field select { font-size: 1rem; padding-inline: .45rem; }
   .garage-viewer-controls { gap: .35rem; }
   .garage-viewer-controls .button { flex-grow: 1; }

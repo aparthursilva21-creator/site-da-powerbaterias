@@ -5,7 +5,7 @@ import gsap from 'gsap';
 import { buildTurntable, loadSedan, studioRig, detailFront } from './showroom.js';
 import { buildEngineBay, buildBattery, updateBayClip } from './garage-engine-bay.js';
 
-const heading = new THREE.Vector3(1.12, .154, 1.14).normalize();
+const heading = new THREE.Vector3(1.18, .137, 1.06).normalize();
 const orbitInstructions = 'Arraste para girar ou use a pinça para aproximar. Com teclado, use as setas e as teclas + e −.';
 
 function disposeObject(root) {
@@ -23,50 +23,35 @@ function disposeObject(root) {
   for (const resource of resources) resource.dispose();
 }
 
-// The existing articulated GLB was split along triangles. Smooth only shared
-// boundary points and move both halves together, keeping the closed seam flush.
-function refineSeam(hood, body) {
-  const skin = hood.geometry;
-  const points = skin.attributes.position;
-  const edges = new Set();
-  const indices = skin.index.array;
-  for (let i = 0; i < indices.length; i++) {
-    const a = indices[i];
-    const b = indices[i % 3 === 2 ? i - 2 : i + 1];
-    const edge = Math.min(a, b) * points.count + Math.max(a, b);
-    if (!edges.delete(edge)) edges.add(edge);
-  }
-  const neighbors = Array.from({ length: points.count }, () => []);
-  for (const edge of edges) {
-    const a = Math.floor(edge / points.count), b = edge % points.count;
-    neighbors[a].push(b);
-    neighbors[b].push(a);
-  }
-  const key = p => p.toArray().map(x => Math.round(x * 10000)).join(',');
-  const shell = body.geometry.attributes.position;
-  const shared = new Map();
-  const v = new THREE.Vector3();
-  for (let i = 0; i < shell.count; i++) {
-    v.fromBufferAttribute(shell, i);
-    if (v.z > .88 && v.y > .65) {
-      const k = key(v);
-      if (!shared.has(k)) shared.set(k, []);
-      shared.get(k).push(i);
+// Telescoping supports are defined in the body frame. The upper sockets move
+// with the hood while the lower sockets stay on the inner fenders.
+function hoodSupports(car, hood) {
+  const assembly = new THREE.Group();
+  const barrel = new THREE.MeshStandardMaterial({ color: 0x23272d, metalness: .67, roughness: .35 });
+  const piston = new THREE.MeshStandardMaterial({ color: 0xbac2ce, metalness: .86, roughness: .22 });
+  const up = new THREE.Vector3(0, 1, 0);
+  const direction = new THREE.Vector3();
+  const joints = [-1, 1].map(side => {
+    const tube = new THREE.Mesh(new THREE.CylinderGeometry(.012,.012,.31,12), barrel);
+    const shaft = new THREE.Mesh(new THREE.CylinderGeometry(.006,.006,1,12), piston);
+    assembly.add(tube, shaft);
+    return { tube, shaft, base: new THREE.Vector3(side*.603,.79,1.69), side };
+  });
+  car.add(assembly);
+  assembly.visible = false;
+  return () => {
+    assembly.visible = Math.abs(hood.rotation.x) > .01;
+    for (const {tube, shaft, base, side} of joints) {
+      direction.set(side*.603,-.031,.346).applyQuaternion(hood.quaternion).add(hood.position).sub(base);
+      const length = direction.length();
+      direction.normalize();
+      tube.quaternion.setFromUnitVectors(up,direction);
+      shaft.quaternion.copy(tube.quaternion);
+      tube.position.copy(base).addScaledVector(direction,.155);
+      shaft.scale.y = length-.30;
+      shaft.position.copy(base).addScaledVector(direction,(length+.30)/2);
     }
-  }
-  for (let i = 0; i < points.count; i++) {
-    const adj = neighbors[i];
-    if (adj.length !== 2) continue;
-    v.fromBufferAttribute(points, i).add(hood.position);
-    const matches = shared.get(key(v));
-    if (!matches) continue;
-    const mid = new THREE.Vector3().fromBufferAttribute(points, adj[0])
-      .lerp(new THREE.Vector3().fromBufferAttribute(points, adj[1]), .5).add(hood.position);
-    v.lerp(mid, .6);
-    for (const j of matches) shell.setXYZ(j, v.x, v.y, v.z);
-    v.sub(hood.position);
-    points.setXYZ(i, v.x, v.y, v.z);
-  }
+  };
 }
 
 function studio(scene, renderer, floorHeight) {
@@ -79,21 +64,21 @@ function studio(scene, renderer, floorHeight) {
   scene.environmentIntensity = .64;
   scene.background = new THREE.Color(0x0c1012);
   scene.fog = new THREE.Fog(0x0c1012, 14, 25);
-  scene.add(new THREE.HemisphereLight(0xdbe4e0, 0x444950, 1.2));
+  scene.add(new THREE.HemisphereLight(0xdbe4e0, 0x545963, 1.33));
   const key = new THREE.DirectionalLight(0xffffff, 2.2);
   key.position.set(5, 7, -1);
   key.castShadow = true;
   key.shadow.mapSize.set(1024, 1024);
   key.shadow.normalBias = .028;
   Object.assign(key.shadow.camera, { left: -4, right: 4, top: 4, bottom: -4, near: .5, far: 20 });
-  const rim = new THREE.DirectionalLight(0x42ff80, 1.55);
+  const rim = new THREE.DirectionalLight(0xabffc8, 1.15);
   rim.position.set(-5, 1.3, -1.5);
   const floor = new THREE.Mesh(
     new THREE.PlaneGeometry(36, 36),
     new THREE.MeshLambertMaterial({ color: 0x090c0e })
   );
   floor.rotateX(-Math.PI / 2);
-  floor.position.y = floorHeight - .215;
+  floor.position.y = floorHeight - .112;
   floor.receiveShadow = true;
   // Penumbra under the chassis keeps the tyres grounded even at grazing angles.
   const contact = document.createElement('canvas');
@@ -109,10 +94,10 @@ function studio(scene, renderer, floorHeight) {
     new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(contact), transparent: true, depthWrite: false }));
   shadow.rotateX(-Math.PI / 2);
   shadow.position.y = floorHeight + .002;
-  // Wheel centres come from the four GLB nodes (x ±.8, z ±1.43).
+  // Wheel centres come from the four GLB nodes (x ±.8144, z ±1.49).
   const footprint = new THREE.PlaneGeometry(.62,.96);
-  for (const x of [-.8,.8]) {
-    for (const z of [-1.43,1.43]) {
+  for (const x of [-.8144,.8144]) {
+    for (const z of [-1.49,1.49]) {
       const patch = new THREE.Mesh(footprint,shadow.material);
       patch.position.set(x,z,.001);
       shadow.add(patch);
@@ -144,7 +129,8 @@ export async function mountViewer(viewer) {
   const debug = gl.getExtension('WEBGL_debug_renderer_info');
   const software = debug && /swiftshader|llvmpipe|software/i.test(gl.getParameter(debug.UNMASKED_RENDERER_WEBGL));
   const economical = compact || software;
-  const fullScale = software ? 1 : Math.min(devicePixelRatio || 1, compact ? 1.15 : 1.5);
+  // Supersample small canvases without MSAA only when the scene settles.
+  const fullScale = software || compact ? 1.65 : Math.min(devicePixelRatio || 1, 1.5);
   renderer.setPixelRatio(fullScale);
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.03;
@@ -203,48 +189,64 @@ export async function mountViewer(viewer) {
     const hood = car.getObjectByName('Hood');
     const hoodBase = hood?.rotation.x ?? 0;
     const paint = new THREE.MeshPhysicalMaterial({
-      color: 0x111820, metalness: .68, roughness: .21, clearcoat: 1, clearcoatRoughness: .06
+      color: 0x0c1017, metalness: .62, roughness: .26, clearcoat: .96, clearcoatRoughness: .105
     });
-    let body;
+
     const lamps = new Set();
     car.traverse(mesh => {
       const material = mesh.material;
       if (!material) return;
-      if (material.name === 'Paint_Grey') {
+      if (material.name === 'Paint_Blue') {
         mesh.material = paint;
-        if (mesh !== hood) body = mesh;
+
       }
       if (material.name === 'Glass') {
-        material.opacity = .74;
+        material.opacity = .50;
+        material.roughness = .085;
+        material.color.set(0x101b25);
         material.depthWrite = false;
       }
       if (material.name.startsWith('Alloy')) {
-        material.color.set(0x303741);
+        material.color.set(0x393f47);
         material.metalness = .84;
         material.roughness = .26;
       }
       if (material.name === 'Plate') {
         material.map = null;
-        material.color.set(0x292f33);
+        material.color.set(0x141619);
       }
-      if (material.name === 'Mesh_Hex') material.color.set(0x0d1013);
-      if (material.name === 'Seat_Insert_Red') material.color.set(0x24282a);
+      if (material.name === 'Mesh_Square') material.color.set(0x111417);
+      if (material.name === 'Chrome') {
+        material.color.set(0x777d85);
+        material.roughness = .24;
+      }
+      if (material.name === 'Caliper_Grey') material.color.set(0x932a1b);
+      if (['Tyre','Tread_Car','Sidewall'].includes(material.name)) {
+        material.roughness = .83;
+        material.metalness = 0;
+      }
+      if (['Seat','Seat_Insert','Headliner','Trim','Wood','Skin'].includes(material.name)) {
+        material.color.set(0x383c42);
+        material.roughness = .72;
+      }
+
       if (material.name === 'LED_Red') material.emissive.set(0xcb0c05);
       if (['LED','Projector'].includes(material.name)) lamps.add(material);
       if (economical && material.normalMap && /Seat|Carpet|Trim|Skin/.test(material.name)) material.normalMap = null;
       if (material.name === 'LED') material.emissive.set(0xddeaff).multiplyScalar(2);
       if (material.name === 'Projector') material.emissive.set(0xa5cbfa).multiplyScalar(1.6);
     });
-    const lightProjectors = detailFront(car, lamps);
+    const lightProjectors = detailFront(car);
     // The GLB only provides the outward-facing skin. Line its reverse with insulation.
     if (hood?.isMesh) {
-      if (body && hood.geometry.index) refineSeam(hood, body);
+
       const lining = new THREE.Mesh(hood.geometry, new THREE.MeshStandardMaterial({
         color: 0x141619, roughness: .94, side: THREE.BackSide
       }));
       lining.position.y = -.006;
       hood.add(lining);
     }
+    const struts = hood && hoodSupports(car, hood);
     const bay = hood && buildEngineBay();
     if (bay) {
       car.add(bay);
@@ -260,30 +262,30 @@ export async function mountViewer(viewer) {
     controls = new OrbitControls(camera, canvas);
     controls.enablePan = false;
     controls.minPolarAngle = .16;
-    controls.maxPolarAngle = 1.48;
+    controls.maxPolarAngle = 1.53;
     controls.minDistance = extent * .28;
     controls.maxDistance = extent * 4;
     controls.rotateSpeed = .68;
-    const modelRadius = Math.hypot(size.x, size.z) / 2;
-    const radius = modelRadius * 1.06;
+    // The base supports the tyre footprint, leaving the bumper overhang visible.
+    const radius = 2.33;
     const table = buildTurntable(scene, bounds.min.y - .002, radius);
     function illuminate(amount) {
       table.illuminate(amount);
       lightProjectors(THREE.MathUtils.smoothstep(amount, .28, .96));
-      lighting.rim.intensity = 0.55 * amount;
-      lighting.key.intensity = .22 + 1.1 * amount;
+      lighting.rim.intensity = 0.16 * amount;
+      lighting.key.intensity = .26 + 1.38 * amount;
       scene.environmentIntensity = .15 + .49 * amount;
       for (const lamp of lamps) lamp.emissiveIntensity = 2.4 * THREE.MathUtils.smoothstep(amount, .28, .96);
     }
-    const defaultTarget = new THREE.Vector3(center.x, bounds.min.y + size.y * .43, center.z);
+    const defaultTarget = new THREE.Vector3(center.x, bounds.min.y + size.y * .452, center.z);
     const openTarget = new THREE.Vector3(0, .88, 1.46);
     const installTarget = new THREE.Vector3(.36, .66, 1.69);
     const bayDirection = new THREE.Vector3(.24, .81, .7).normalize();
-    const openPose = () => openTarget.clone().addScaledVector(bayDirection, 5.52 * Math.max(1, 1.15 / camera.aspect));
+    const openPose = () => openTarget.clone().addScaledVector(bayDirection, 5.99 * Math.max(1, 1.15 / camera.aspect));
     const installPose = () => installTarget.clone().addScaledVector(bayDirection, 2.35 * Math.max(1, 1.15 / camera.aspect));
     const defaultPose = () => {
-      const shortFov = Math.atan(Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * Math.min(1.53, camera.aspect));
-      return defaultTarget.clone().addScaledVector(heading, radius / Math.sin(shortFov) * 1.075);
+      const shortFov = Math.atan(Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * Math.min(1.92, camera.aspect));
+      return defaultTarget.clone().addScaledVector(heading, 2.71 / Math.sin(shortFov));
     };
     // Keep the model, turntable and camera on a single visible-time clock.
     // Sampling a paused timeline avoids stretching a slow GPU frame into minutes.
@@ -293,15 +295,15 @@ export async function mountViewer(viewer) {
     let orbitTime = 0;
     const frameInterval = 1000 / (economical ? 24 : 60);
     let slowFrames = 0;
-    let movingScale = fullScale;
+    let movingScale = software ? 1 : compact ? Math.min(devicePixelRatio || 1, 1.15) : fullScale;
     let open = false;
     let installed = false;
     let battery;
 
-    let drawing = false;
+    let drawing = false, dragging = false;
     const render = () => {
       if (disposed || !visible || drawing) return;
-      const scale = rotating || animation ? movingScale : fullScale;
+      const scale = rotating || opening || animation || dragging ? movingScale : fullScale;
       if (renderer.getPixelRatio() !== scale) renderer.setPixelRatio(scale);
       renderer.render(scene, camera);
     };
@@ -338,8 +340,8 @@ export async function mountViewer(viewer) {
         elapsed += delta;
         const t = THREE.MathUtils.smootherstep(elapsed, 0, 2.5);
         illuminate(THREE.MathUtils.smoothstep(elapsed, 0, 1.8));
-        const pose = defaultPose().sub(defaultTarget).multiplyScalar(1.12 - .12*t);
-        pose.applyAxisAngle(axis, -.22 * (1-t));
+        const pose = defaultPose().sub(defaultTarget).multiplyScalar(1.052 - .052*t);
+        pose.applyAxisAngle(axis, -.13 * (1-t));
         setCamera(pose.add(defaultTarget), defaultTarget);
         if (t === 1) opening = false;
       } else if (rotating) {
@@ -371,7 +373,8 @@ export async function mountViewer(viewer) {
       refreshControls();
       schedule();
     }, options);
-    controls.addEventListener('start', stopSpin);
+    controls.addEventListener('start', () => { dragging = true; stopSpin(); });
+    controls.addEventListener('end', () => { dragging = false; render(); });
     const setCamera = (position, target) => {
       camera.position.copy(position);
       controls.target.copy(target);
@@ -408,8 +411,9 @@ export async function mountViewer(viewer) {
       const initialTarget = controls.target.clone();
       const initialHood = hood ? hood.rotation.x : 0;
       const nextHood = hoodBase - (openHood ? 1.22 : 0);
-      const target = install ? installTarget : openHood ? openTarget : defaultTarget;
-      const position = install ? installPose() : openHood ? openPose() : defaultPose();
+      const staged = install && closed;
+      const target = install && !staged ? installTarget : openHood ? openTarget : defaultTarget;
+      const position = install && !staged ? installPose() : openHood ? openPose() : defaultPose();
 
       const to = new THREE.Spherical().setFromVector3(position.sub(target));
       const turn = Math.atan2(Math.sin(to.theta - from.theta), Math.cos(to.theta - from.theta));
@@ -421,7 +425,8 @@ export async function mountViewer(viewer) {
         bay.add(battery);
       }
       controls.enabled = false;
-      const progress = { camera: 0, hood: 0, battery: 0, align: 0, brake: 0 };
+      const closeUp = staged ? installPose() : null;
+      const progress = { approach: 0, camera: 0, hood: 0, battery: 0, align: 0, brake: 0 };
       const initialCollar = table.collar.rotation.y % (Math.PI / 4);
       function frame() {
         car.rotation.y = (yaw + progress.brake) * (1-progress.align);
@@ -433,9 +438,14 @@ export async function mountViewer(viewer) {
           THREE.MathUtils.lerp(from.phi, to.phi, progress.camera),
           from.theta + turn * progress.camera
         ).add(controls.target);
+        if (staged) {
+          controls.target.lerp(installTarget, progress.approach);
+          camera.position.lerp(closeUp, progress.approach);
+        }
         camera.lookAt(controls.target);
         if (hood) {
           hood.rotation.x = THREE.MathUtils.lerp(initialHood, nextHood, progress.hood);
+          struts();
           bay.visible = Math.abs(hood.rotation.x - hoodBase) > .005;
           if (bay.visible) updateBayClip(bay);
           bay.userData.setGlow(0xa4e879, .35 * (1 - progress.battery));
@@ -461,7 +471,7 @@ export async function mountViewer(viewer) {
         if (document.activeElement === document.body) focus?.focus({ preventScroll: true });
       }
       if (motion.matches) {
-        Object.assign(progress, { align: 1, camera: 1, hood: 1, battery: install ? 1 : 0 });
+        Object.assign(progress, { approach: 1, align: 1, camera: 1, hood: 1, battery: install ? 1 : 0 });
         frame();
         finish();
         return;
@@ -474,7 +484,8 @@ export async function mountViewer(viewer) {
       animation.to(progress, { align: 1, duration: align - brakeTime, ease: 'power2.inOut' }, brakeTime);
       animation.to(progress, { camera: 1, duration: 1.65, ease: 'power2.inOut' }, align*.65);
       animation.to(progress, { hood: 1, duration: 1.08, ease: 'power2.inOut' }, align + (openHood && closed ? .45 : .14));
-      if (install) animation.to(progress, { battery: 1, duration: 1.08, ease: 'sine.inOut' }, align + 1.67);
+      if (staged) animation.to(progress, { approach: 1, duration: 1.1, ease: 'sine.inOut' }, align + 1.65);
+      if (install) animation.to(progress, { battery: 1, duration: 1.08, ease: 'sine.inOut' }, align + (staged ? 2.6 : 1.67));
       refreshControls();
       schedule();
     }
