@@ -41,6 +41,8 @@ export const pages = [{
       <img src="./assets/images/hero-bmw.webp" width="1672" height="941" alt="BMW preta de frente em três quartos, com faróis brancos acesos e reflexos no piso molhado de uma garagem escura." fetchpriority="high" decoding="async">
     </picture>
     <div class="headlights" aria-hidden="true"></div>
+    <div class="wet-floor" aria-hidden="true"></div>
+    <div class="low-fog" aria-hidden="true"></div>
     <div class="mist" aria-hidden="true"></div>
     </div>
     ${heroVideo()}
