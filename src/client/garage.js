@@ -250,6 +250,9 @@ function initViewer() {
 
   async function loadViewer() {
     if (start.disabled || start.hidden) return;
+    const loading = viewer.querySelector('[data-loading]');
+    loading.hidden = false;
+    loading.querySelector('progress').removeAttribute('value');
     start.disabled = true;
     status.textContent = 'Carregando o estúdio 3D…';
     try {
@@ -260,6 +263,7 @@ function initViewer() {
       status.textContent = 'O modelo 3D não carregou. A consulta de compatibilidade continua disponível.';
     } finally {
       consultationPending = false;
+      loading.hidden = true;
       start.disabled = false;
     }
   }

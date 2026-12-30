@@ -1,0 +1,14 @@
+# Protect source files during GitHub Pages' legacy build. Actions serves dist/.
+exclude:
+  - "*.md"
+  - package.json
+  - package-lock.json
+  - scripts
+  - src
+  - tests
+  - docs
+  - public
+  - garage-v4
+  - garage-v5
+  - node_modules
+  - dist

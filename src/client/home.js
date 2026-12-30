@@ -149,21 +149,42 @@ if (stage && toggle && !video && stage.animate && 'IntersectionObserver' in wind
   let visible = false;
   let paused = false;
   let sequence = [];
-  const cycle = { duration: 12000, iterations: Infinity, easing: 'ease-in-out' };
+  const cycle = { duration: 14000, iterations: Infinity };
   function compose() {
     // Movimento rígido da câmera. O recorte móvel só altera a luz refletida.
     const photo = stage.querySelector('img');
     const reflection = photo.cloneNode();
     reflection.alt = '';
     reflection.src = photo.currentSrc || photo.src;
-    reflection.style.cssText = 'mix-blend-mode:screen;opacity:.54;mask-image:linear-gradient(110deg,transparent 41%,black 50%,transparent 59%);mask-size:350% 100%;clip-path:inset(35% 0 17% 0)';
+    reflection.className = 'body-glint';
+    reflection.setAttribute('aria-hidden', 'true');
     stage.querySelector('picture').after(reflection);
+    // Each track shares a clock. The end matches the first frame, including the floor.
+    const track = (element, frames) => element.animate(
+      frames.map(([offset, values]) => ({ offset, easing: 'ease-in-out', ...values })), cycle
+    );
+    const light = (element, levels) => track(element, levels.map(([time, opacity]) => [time, { opacity }]));
+    const wide = { transform: 'scale(1)' };
     sequence = [
-      stage.animate([{transform:'scale(1)'},{transform:'scale(1.043)',offset:.55},{transform:'scale(1)'}], cycle),
-      photo.animate({opacity:[1,.64,1,1,1]}, cycle),
-      reflection.animate({maskPosition:['100% 0','100% 0','0% 0','0% 0']}, cycle),
-      stage.querySelector('.headlights').animate({opacity:[0,0,.95,.48,.6,0]}, cycle),
-      stage.querySelector('.mist').animate({opacity:[0,.78,0],translate:['-5%','0%','7%']}, cycle)
+      track(stage, [
+        [0, wide], [.54, { transform: 'translate(-1%, -.45%) scale(1.078)' }], [1, wide]
+      ]),
+      light(photo, [[0,.57],[.2,.94],[.35,1],[.82,1],[1,.57]]),
+      track(reflection, [
+        [0,{maskPosition:'100% 0',opacity:0}], [.12,{maskPosition:'85% 0',opacity:.28}],
+        [.53,{maskPosition:'0% 0',opacity:.22}], [.6,{maskPosition:'0% 0',opacity:0}],
+        [1,{maskPosition:'100% 0',opacity:0}]
+      ]),
+      light(stage.querySelector('.headlights'), [[0,0],[.12,0],[.18,.92],[.26,.52],[.8,.48],[1,0]]),
+      light(stage.querySelector('.wet-floor'), [[0,0],[.12,0],[.19,.82],[.28,.5],[.8,.45],[1,0]]),
+      track(stage.querySelector('.mist'), [
+        [0,{opacity:0,translate:'-7% 3%'}],[.42,{opacity:.74,translate:'0% 0%'}],
+        [1,{opacity:0,translate:'6% -4%'}]
+      ]),
+      track(stage.querySelector('.low-fog'), [
+        [0,{opacity:0,translate:'9% 0%'}],[.62,{opacity:.64,translate:'0% 0%'}],
+        [1,{opacity:0,translate:'-9% 0%'}]
+      ])
     ];
     return reflection;
   }
