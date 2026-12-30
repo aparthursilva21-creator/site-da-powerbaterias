@@ -101,6 +101,8 @@
 }
 
 .catalog-media {
+  width: 100%;
+  min-width: 0;
   --plate-accent: #91c680;
   position: relative;
   display: grid;
