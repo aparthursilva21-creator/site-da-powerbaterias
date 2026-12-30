@@ -189,7 +189,8 @@ export async function mountViewer(viewer) {
     const hood = car.getObjectByName('Hood');
     const hoodBase = hood?.rotation.x ?? 0;
     const paint = new THREE.MeshPhysicalMaterial({
-      color: 0x0c1017, metalness: .62, roughness: .26, clearcoat: .96, clearcoatRoughness: .105
+      color: 0x0c1017, metalness: .46, roughness: .39,
+      clearcoat: .26, clearcoatRoughness: .32, specularIntensity: .48
     });
 
     const lamps = new Set();
@@ -201,8 +202,8 @@ export async function mountViewer(viewer) {
 
       }
       if (material.name === 'Glass') {
-        material.opacity = .50;
-        material.roughness = .085;
+        material.roughness = .21;
+        material.opacity = .35;
         material.color.set(0x101b25);
         material.depthWrite = false;
       }
