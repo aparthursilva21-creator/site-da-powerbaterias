@@ -25,7 +25,7 @@ const garageForm = `
       </div>
       <button class="button button--primary" type="submit" disabled>${icon('battery')}Consultar baterias</button>
     </form>
-    <noscript><p>Ative o JavaScript para consultar a base. Você também pode confirmar a bateria por WhatsApp.</p></noscript>
+    <noscript><p>Ative o JavaScript para consultar a base. Você também pode confirmar a bateria por WhatsApp.</p>${consultButton}</noscript>
     <details class="garage-manual" id="veiculo-fora-da-base">
       <summary>Meu veículo não aparece na consulta</summary>
       <p class="muted">Informe marca, modelo, ano e motorização à equipe. Se possível, mencione a tecnologia e o código da bateria atual.</p>
@@ -39,18 +39,18 @@ const garageViewer = `
       ${photo('./assets/images/hero-mobile.webp', '', { className: 'garage-poster', width: 840, height: 626, eager: true }).replace('<img ', '<img data-viewer-poster ')}
       <div class="studio-loader" data-loading hidden aria-hidden="true">Preparando o showroom<progress max="100"></progress></div>
       <div class="garage-canvas" data-viewer-canvas hidden></div>
-      <p class="garage-stage-label">Sedã esportivo · 3D</p>
+      <p class="garage-stage-label">Estúdio 3D</p>
       <button type="button" class="button button--secondary garage-viewer-start" data-viewer-start hidden>Explorar em 3D</button>
     </div>
     <figcaption>
       <p class="garage-viewer-status muted" data-viewer-status role="status"></p>
       <div class="garage-viewer-controls" data-viewer-controls hidden>
-        <button type="button" class="button button--secondary" data-spin>Pausar giro</button>
+        <button type="button" class="button button--secondary" data-spin>Pausar</button>
         <button type="button" class="button button--secondary" data-viewer-reset>Vista inicial</button>
         <button type="button" class="button button--secondary" data-viewer-hood hidden>Abrir capô</button>
         <button type="button" class="button button--secondary" data-viewer-install hidden>Ver bateria</button>
       </div>
-      <p class="garage-caption muted">Sedã e compartimento ilustrativos. Consulte a ficha técnica do veículo para confirmar a aplicação.</p>
+      <p class="garage-caption muted">Sedã, cofre e bateria ilustrativos. A demonstração é independente da consulta de compatibilidade.</p>
       <p class="garage-credit muted" data-viewer-credit hidden>
         Executive Sedan de <a href="https://vinish.dev/free-3d-models/" target="_blank" rel="noopener noreferrer">vinish.dev</a>,
         <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>. Carroceria, rodas e capô adaptados pelo Power Garage.

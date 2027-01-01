@@ -10,7 +10,7 @@ export function reveal(t) {
     light: .18 + .82 * smooth(t, 0, 2.45),
     lamps: smooth(t, .8, 1.8),
     distance: 1 + .095 * (1-smooth(t, 1.35, 4.65)),
-    arc: -.245 * (1-smooth(t, 2.75, duration)),
+    arc: .245 * (smooth(t, 2.75, duration)-1),
     rise: .085 * (1-smooth(t, 1, 6.5)),
     done: t >= duration
   };

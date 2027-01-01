@@ -169,11 +169,17 @@ function renderResult({ selection, result, application, selectedProduct, product
   result.hidden = false;
   result.focus({ preventScroll: true });
   const viewer = document.querySelector('[data-viewer]');
-  const illustrate = viewer && ['Carro', 'SUV', 'Picape'].includes(selection.type)
-    && (!viewer.querySelector('[data-viewer-canvas]').hidden || viewer.querySelector('[data-viewer-start]').disabled);
-  if (illustrate) viewer.dispatchEvent(new Event('garage:consult-request'));
-  const mobile = matchMedia('(max-width: 48rem)').matches;
-  (mobile && illustrate ? viewer : result).scrollIntoView({ block: 'start' });
+  result.scrollIntoView({ block: 'start' });
+  if (viewer && ['Carro','SUV','Picape'].includes(selection.type)) {
+    const demo = node('button', 'Explorar o cofre ilustrativo', 'button button--secondary');
+    demo.type = 'button';
+    demo.addEventListener('click', () => {
+      viewer.scrollIntoView({ block: 'start' });
+      viewer.dispatchEvent(new Event('garage:consult-request'));
+      viewer.querySelector('[data-viewer-hood]:not([hidden])')?.focus({preventScroll:true});
+    });
+    result.append(demo);
+  }
 }
 
 async function initConsultation() {
@@ -233,6 +239,7 @@ function initViewer() {
   const poster = viewer.querySelector('[data-viewer-poster]');
   const status = viewer.querySelector('[data-viewer-status]');
   if (!viewer.dataset.model) return;
+  viewer.dataset.state = 'UNLOADED';
   start.hidden = false;
 
   const hideBrokenPoster = () => { poster.hidden = true; };
@@ -241,7 +248,10 @@ function initViewer() {
 
   let consultationPending = false;
   viewer.addEventListener('garage:consult-request', () => {
-    if (start.disabled) consultationPending = true;
+    if (!start.hidden) {
+      consultationPending = true;
+      if (!start.disabled) void loadViewer();
+    }
     else viewer.dispatchEvent(new Event('garage:consult'));
   });
   document.querySelector('#garage-consulta')?.addEventListener('change', () => {
@@ -251,6 +261,7 @@ function initViewer() {
   async function loadViewer() {
     if (start.disabled || start.hidden) return;
     const loading = viewer.querySelector('[data-loading]');
+    viewer.dataset.state = 'LOADING';
     loading.hidden = false;
     loading.querySelector('progress').removeAttribute('value');
     start.disabled = true;
@@ -260,6 +271,8 @@ function initViewer() {
       await mountViewer(viewer);
       if (consultationPending) viewer.dispatchEvent(new Event('garage:consult'));
     } catch {
+      viewer.dataset.state = 'FALLBACK';
+      start.textContent = 'Tentar novamente';
       status.textContent = 'O modelo 3D não carregou. A consulta de compatibilidade continua disponível.';
     } finally {
       consultationPending = false;

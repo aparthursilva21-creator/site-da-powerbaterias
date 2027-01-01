@@ -177,7 +177,7 @@ export function buildEngineBay() {
     mk(X + 0.03, BORDER, t, 0, BORDER / 2, -(Z / 2 + 0.012)); mk(X + 0.03, BORDER, t, 0, BORDER / 2, Z / 2 + 0.012);
     for (const sx of [-1, 1]) { mk(0.03, 0.012, Z * 0.5, sx * (X / 2 + 0.03), 0.02, 0); mk(0.008, 0.05, 0.008, sx * (X / 2 + 0.03), 0.045, 0, MAT.chrome); }   // ganchos do suporte de fixação
     mk(X - 0.02, 0.17, Z - 0.02, 0, -0.09, 0, MAT.paint);                 // pedestal até o assoalho
-    if (glow) tray.remove(glow);
+    if (glow) { tray.remove(glow); glow.geometry.dispose(); }
     glow = new THREE.Mesh(new THREE.BoxGeometry(X + 0.035, 0.004, Z + 0.035), glowMat); glow.position.y = 0.008; tray.add(glow); glowMat.opacity = 0;
     tray.userData.bay = bay; }
   setTray({ trayL: 0.27, trayW: 0.19, maxH: 0.2, recommendedAh: [60, 60] });
@@ -234,5 +234,47 @@ export function buildBattery(bat, color = 0x121416) {
   for (const [t, c2, z] of [['+', '#ff4a3a', tz - 0.03], ['−', '#e6e9ec', -tz + 0.03]])
     put(new THREE.PlaneGeometry(0.022, 0.022), new THREE.MeshBasicMaterial({ map: sign(t, c2), transparent: true, depthWrite: false }), tx, H + 0.0062, z, false).rotation.x = -Math.PI / 2;
   addBatteryDetails(grp, grp, { length: L, width: W, height: caseH, lid: H + .006 });
-  grp.userData.bodyMat = bodyMat; return grp;
+  grp.userData.poles = [pos, neg]; grp.userData.bodyMat = bodyMat; return grp;
+}
+
+// Illustrative loom in bay coordinates. Both sockets use the actual terminal
+// centres after the quarter turn. No SKU or installation advice is implied.
+export function buildHarness(bay, battery) {
+  const group = new THREE.Group();
+  group.name = 'Harness';
+  const { trayPos, trayTop } = bay.userData;
+  const base = new THREE.Vector3(trayPos.x,trayTop,trayPos.z);
+  function add(geometry, material, point) {
+    const part = new THREE.Mesh(geometry,material);
+    part.position.copy(point);
+    part.castShadow = part.receiveShadow = true;
+    group.add(part);
+    return part;
+  }
+  for (const [i, pole] of battery.userData.poles.entries()) {
+    const anchor = pole.position.clone().applyQuaternion(battery.quaternion).add(base);
+    anchor.y += .003;
+    const side = i ? 1 : -1;
+    const sleeve = i ? MAT.rubber : MAT.red;
+    const clamp = add(new THREE.TorusGeometry(i ? .011 : .012, .003, 8, 24), MAT.steel, anchor);
+    clamp.rotation.x = Math.PI/2;
+    const offset = (x,y,z) => anchor.clone().add(new THREE.Vector3(x*side,y,z));
+    const path = new THREE.CatmullRomCurve3([
+      offset(0,0,-.014),offset(.012,.01,-.048),offset(.047,0,-.092),
+      offset(.091,-.06,-.111),offset(.091,-.113,-.111)
+    ]);
+    add(new THREE.TubeGeometry(path,24,.006,8,false),sleeve,new THREE.Vector3());
+    add(new THREE.BoxGeometry(.019,.012,.024),sleeve,offset(0,0,-.021));
+    add(new THREE.BoxGeometry(.046,.045,.054),MAT.plastic,offset(.091,-.13,-.111));
+    const foot = base.clone();
+    foot.x += side*.133;
+    foot.y += .019;
+    add(new THREE.BoxGeometry(.03,.009,.054),MAT.steel,foot);
+    foot.x += side*.007;
+    foot.y += .006;
+    add(new THREE.CylinderGeometry(.007,.007,.008,6),MAT.chrome,foot);
+  }
+  group.visible = false;
+  bay.add(group);
+  return group;
 }

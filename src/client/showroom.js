@@ -9,8 +9,8 @@ export function buildTurntable(scene, height, radius) {
   base.add(collar);
   const metal = new THREE.MeshStandardMaterial({ color: 0x161a1e, metalness: .8, roughness: .28 });
   const lip = new THREE.MeshStandardMaterial({ color: 0x566167, metalness: .95, roughness: .22 });
-  const deck = new THREE.MeshPhysicalMaterial({ color: 0x171b1f, metalness: .55, roughness: .37, specularIntensity: .28 });
-  const neon = new THREE.MeshBasicMaterial({ color: 0x5dd979, toneMapped: false });
+  const deck = new THREE.MeshPhysicalMaterial({ color: 0x141919, metalness: .55, roughness: .37, specularIntensity: .28 });
+  const neon = new THREE.MeshBasicMaterial({ color: 0x429f69, toneMapped: false });
   const green = neon.color.clone();
   function add(parent, geometry, material, y) {
     const mesh = new THREE.Mesh(geometry, material);
@@ -46,7 +46,7 @@ export function buildTurntable(scene, height, radius) {
         float fade=1.-smoothstep(.84,.99,max(edge.x,edge.y));
         float d=abs(length(p)-.38);
         float light=exp(-d*42.)*(1.-smoothstep(.07,.115,d));
-        gl_FragColor=vec4(.05,.57,.24,power*light*fade*.38);
+        gl_FragColor=vec4(.05,.47,.22,power*light*fade*.38);
       }`,
     transparent:true, depthWrite:false
   });

@@ -141,3 +141,6 @@
 @media (max-width: 68rem) {
   .garage-viewer-controls { grid-template-columns: repeat(2,1fr); }
 }
+.garage-viewer-controls .button { min-height: 44px; min-width: 0; }
+.garage-result button { margin-top: 1rem; }
+.garage-viewer-status { min-height: 2.9em; }

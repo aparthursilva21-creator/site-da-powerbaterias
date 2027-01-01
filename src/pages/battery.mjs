@@ -12,7 +12,7 @@ export function batterySection() {
           <details><summary>Placas e separadores</summary><p>Dentro de cada célula, placas positivas e negativas alternam-se com separadores porosos. Os separadores evitam o contato direto entre as placas e permitem a passagem de íons.</p></details>
           <details><summary>Eletrólito e caixa</summary><p>A solução de água e ácido sulfúrico permite o transporte de íons durante a carga e a descarga. A caixa isola e protege as células.</p></details>
         </div>
-        ${action(wa('Olá, Power Baterias! Vi a bateria ilustrativa em 3D e gostaria de confirmar qual modelo é adequado ao meu veículo.'), 'Consultar aplicação no WhatsApp', { external: true, variant: 'secondary' })}
+        ${action(wa('Olá, Power Baterias! Gostaria de confirmar qual modelo é adequado ao meu veículo.'), 'Consultar aplicação no WhatsApp', { external: true, variant: 'secondary' })}
         <p class="battery-reference">Fontes <a href="https://www.moura.com.br/blog/como-funciona-uma-bateria" target="_blank" rel="noopener noreferrer">Moura</a> e <a href="https://www.interstatebatteries.com/support/glossary" target="_blank" rel="noopener noreferrer">Interstate Batteries</a>.</p>
       </div>
       <div class="battery-visual">
