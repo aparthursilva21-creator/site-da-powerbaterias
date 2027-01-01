@@ -78,7 +78,10 @@ const brandOptions = [...new Set(products.map(product => product.brand))]
   .sort((a, b) => a.localeCompare(b, 'pt-BR')).map(brand => [brand, brand]);
 const capacities = [...new Set(products.map(product => product.capacityAh))]
   .sort((a, b) => a - b).map(value => [String(value), `${value} Ah`]);
-const technologies = Object.keys(technologyDescriptions).map(value => [value, value]);
+const categoryOptions = Object.entries(categories).filter(([key]) => products.some(product => product.categories.includes(key)));
+const technologies = Object.keys(technologyDescriptions)
+  .filter(value => products.some(product => product.technology === value))
+  .map(value => [value, value]);
 const catalogIntroText = 'Encontre referências Heliar e Moura por código, capacidade e tecnologia. Confirme a aplicação e a disponibilidade com nossa equipe em Samambaia Norte.';
 
 const catalogPage = {
@@ -99,7 +102,7 @@ const catalogPage = {
           <input id="catalog-search" type="search" name="search" maxlength="80" placeholder="Moura M60GD">
         </label>
         ${selectFilter('brand', 'Marca', 'Todas as marcas', brandOptions)}
-        ${selectFilter('category', 'Categoria', 'Todas as categorias', Object.entries(categories))}
+        ${selectFilter('category', 'Categoria', 'Todas as categorias', categoryOptions)}
         ${selectFilter('capacity', 'Capacidade', 'Todas as capacidades', capacities)}
         ${selectFilter('technology', 'Tecnologia', 'Todas as tecnologias', technologies)}
         <div class="catalog-filter-status">
@@ -113,7 +116,7 @@ const catalogPage = {
       </div>
       ${products.length ? `<div class="catalog-empty" data-catalog-empty hidden>
         <h3>Nenhum modelo encontrado</h3>
-        <p>Tente buscar apenas pelo código ou remova algum filtro.</p>
+        <p>Confira o código ou limpe os filtros. A equipe também pode consultar outra referência.</p>
         <button type="button" class="button button--secondary" data-catalog-reset>Ver todos os modelos</button>
       </div>` : `<div class="catalog-empty"><h3>Catálogo em atualização</h3><p>Fale com a equipe para consultar modelos e disponibilidade.</p></div>`}
       <div class="catalog-assistance">
@@ -142,12 +145,15 @@ function productSpecifications(product) {
     ['Tecnologia', product.technology],
     ['Tensão nominal', product.voltage && `${product.voltage} V`],
     ['Corrente de partida a frio (CCA)', product.cca && productCCA(product)],
+    ['Padrão de ensaio do CCA', product.ccaStandard],
     ['Capacidade de reserva', product.reserveMinutes && `${product.reserveMinutes} min`],
     ['Dimensões (C × L × A)', product.dimensionsMm && `${product.dimensionsMm.length} × ${product.dimensionsMm.width} × ${product.dimensionsMm.height} mm`],
     ['Polaridade', product.polarity],
     ['Terminais', product.terminalType],
+    ['Posição dos terminais', product.terminalPosition],
+    ['Fixação', product.fixation],
   ];
-  return specifications.filter(([, value]) => value);
+  return specifications;
 }
 
 function productApplications(product) {
@@ -202,7 +208,7 @@ function productPage(product) {
       sku: product.model,
       brand: { '@type': 'Brand', name: product.brand },
       category: productCategory,
-      additionalProperty: specifications.map(([name, value]) => ({ '@type': 'PropertyValue', name, value })),
+      additionalProperty: specifications.filter(([, value]) => value).map(([name, value]) => ({ '@type': 'PropertyValue', name, value })),
     },
     body: `<div class="wrap catalog-breadcrumb" aria-label="Caminho da página" role="navigation">
       <a href="./baterias.html">Baterias</a><span aria-hidden="true">/</span><span aria-current="page">${escape(name)}</span>
@@ -223,7 +229,7 @@ function productPage(product) {
     <section class="wrap section catalog-technical" aria-labelledby="product-specifications">
       <div>
         <h2 id="product-specifications">Especificações técnicas</h2>
-        <dl class="catalog-spec-table">${specifications.map(([label, value]) => `<div><dt>${escape(label)}</dt><dd>${escape(value)}</dd></div>`).join('')}</dl>
+        <dl class="catalog-spec-table">${specifications.map(([label, value]) => `<div><dt>${escape(label)}</dt><dd>${value ? escape(value) : '<span class="muted">Não informado</span>'}</dd></div>`).join('')}</dl>
         ${product.specNote ? `<p class="muted">${escape(product.specNote)}</p>` : ''}
         <p class="catalog-source-date muted">Dados consultados em <time datetime="${escape(product.updatedAt)}">${formatDate(product.updatedAt)}</time>.</p>
         <ul class="catalog-sources">

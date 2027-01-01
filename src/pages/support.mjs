@@ -50,7 +50,7 @@ const sos = {
       </div>
       <form class="support-form panel" data-sos-form action="${escape(site.whatsappUrl)}" method="get" target="_blank" rel="noopener noreferrer" aria-labelledby="sos-form-title" hidden>
         <h2 id="sos-form-title">Conte o que aconteceu</h2>
-        <p class="muted">Preencha o que souber. Você poderá conferir a mensagem no WhatsApp antes de enviar.</p>
+        <p class="muted">Preencha o que souber. Todos os campos são opcionais.</p>
         <input type="hidden" name="text" data-sos-message>
         <div class="support-form__fields">
           <label for="sos-name">Nome
@@ -80,12 +80,12 @@ const sos = {
             <button type="button" class="button support-outline" data-locate aria-describedby="sos-location-hint">Usar minha localização</button>
             <button type="button" class="button support-outline" data-remove-location hidden>Remover localização</button>
           </div>
-          <p class="muted" id="sos-location-hint">Se autorizar no navegador, a mensagem incluirá uma localização aproximada.</p>
+          <p class="muted" id="sos-location-hint">Se autorizar no navegador, a mensagem incluirá a posição aproximada. Você também pode informar apenas um ponto de referência.</p>
           <p class="support-status" data-location-status role="status"></p>
         </div>
         <div class="support-form__footer">
           <button type="submit" class="button support-submit">Continuar no WhatsApp</button>
-          <p class="muted">O site prepara a mensagem no seu dispositivo. Confira a <a href="./privacidade.html">política de privacidade</a>.</p>
+          <p class="muted">Ao continuar, o WhatsApp recebe os dados preenchidos. A loja só recebe a mensagem se você enviar. Leia a <a href="./privacidade.html">política de privacidade</a>.</p>
           <p class="support-status" data-submit-status role="status"></p>
         </div>
       </form>

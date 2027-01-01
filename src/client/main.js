@@ -23,6 +23,11 @@ navigation.addEventListener('click', (event) => {
 document.addEventListener('keydown', (event) => {
   if (event.key === 'Escape' && menuPanel.open) closeMenu({ restoreFocus: true });
 });
+function closeOutsideMenu(event) {
+  if (menuPanel.open && !menuPanel.contains(event.target)) closeMenu();
+}
+document.addEventListener('focusin', closeOutsideMenu);
+document.addEventListener('pointerdown', closeOutsideMenu);
 mobile.addEventListener('change', () => closeMenu());
 
 function setScrolled() {

@@ -1,6 +1,6 @@
 import { gzipSync } from 'node:zlib';
 import { createHash } from 'node:crypto';
-import { access, cp, readFile, mkdir, readdir, rm, writeFile } from 'node:fs/promises';
+import { access, cp, readFile, mkdir, rm, writeFile } from 'node:fs/promises';
 import { URL } from 'node:url';
 import { build } from 'esbuild';
 import { action, escape, icon, site, wa } from '../src/shared.mjs';
@@ -13,7 +13,13 @@ import { pages as support } from '../src/pages/support.mjs';
 const output = new URL('../dist/', import.meta.url);
 const fromRoot = (path) => new URL(`../${path}`, import.meta.url);
 const origin = new URL(process.env.POWER_SITE_URL || site.canonicalOrigin);
-if (origin.protocol !== 'https:' || origin.search || origin.hash || !origin.pathname.endsWith('/')) {
+function isPublicHttps(url) {
+  return url.protocol === 'https:' && !url.username && !url.password;
+}
+for (const field of ['instagramUrl', 'whatsappUrl', 'mapsUrl', 'directionsUrl', 'mapsEmbedUrl', 'googleBusinessUrl']) {
+  if (site[field] && !isPublicHttps(new URL(site[field]))) throw new Error(`URL comercial inválida em ${field}`);
+}
+if (!isPublicHttps(origin) || origin.pathname.startsWith('//') || origin.search || origin.hash || !origin.pathname.endsWith('/')) {
   throw new Error('POWER_SITE_URL deve usar HTTPS e terminar com /. Exemplo: https://www.exemplo.com.br/');
 }
 const rel = (path) => `./${path}`;
@@ -53,6 +59,7 @@ function header(page) {
     ? action(wa(), 'WhatsApp', { variant: 'home-contact', external: true, icon: 'whatsapp' })
     : `<a class="button header-sos" href="./power-sos.html"${page.path === 'power-sos.html' ? ' aria-current="page"' : ''}>${icon('bolt')} Power SOS</a>`;
   const menuLinks = links(items, active);
+  const mobileContact = isHome ? '' : `<a href="${escape(wa(page.message))}" target="_blank" rel="noopener noreferrer">WhatsApp</a>`;
   return `<header class="site-header"><div class="wrap header-row">
     ${logo()}
     <nav class="site-nav" aria-label="Navegação principal">${menuLinks}</nav>
@@ -60,19 +67,19 @@ function header(page) {
       ${contact}
       <details class="mobile-menu">
         <summary class="menu-toggle" data-menu aria-controls="site-mobile-nav" aria-label="Menu de navegação"><span class="menu-bars">${icon('menu')}</span><span class="menu-close">${icon('close')}</span></summary>
-        <nav class="site-mobile-nav" id="site-mobile-nav" aria-label="Navegação principal">${menuLinks}</nav>
+        <nav class="site-mobile-nav" id="site-mobile-nav" aria-label="Navegação principal">${menuLinks}${mobileContact}</nav>
       </details>
     </div>
   </div></header>`;
 }
 
-function footer() {
+function footer(message) {
   return `<footer class="site-footer"><div class="wrap">
     <div class="footer-grid">
       <div>${logo()}<p>Baterias automotivas, instalação e orientação especializada em Samambaia Norte, Brasília.</p></div>
       <nav aria-label="Explorar"><h2>Explorar</h2>${links([nav[1], nav[2], nav[3], ['conteudos.html', 'Central de conhecimento']])}</nav>
       <nav aria-label="Atendimento"><h2>Atendimento</h2>${links([['power-sos.html', 'Power SOS'], nav[4], nav[5]])}<a href="${escape(site.instagramUrl)}" target="_blank" rel="noopener noreferrer">Instagram</a></nav>
-      <div><h2>Loja em Brasília</h2><address>${escape(site.address)}<br>CEP ${escape(site.postalCode)}</address><a href="${escape(site.whatsappUrl)}" target="_blank" rel="noopener noreferrer">WhatsApp · ${escape(site.phone)}</a></div>
+      <div><h2>Loja em Brasília</h2><address>${escape(site.address)}<br>CEP ${escape(site.postalCode)}</address><a href="${escape(wa(message))}" target="_blank" rel="noopener noreferrer">WhatsApp · ${escape(site.phone)}</a></div>
     </div>
     <div class="footer-bottom"><p>© ${new Date().getUTCFullYear()} Power Baterias.</p><nav aria-label="Informações legais">${links(legal)}</nav></div>
   </div></footer>`;
@@ -97,7 +104,7 @@ const business = {
 };
 
 const githubBase = new URL(site.canonicalOrigin).pathname;
-const errorBaseScript = `{const path=location.pathname;const base=document.createElement('base');const target=${safeJson(origin.pathname)};const github=${safeJson(githubBase)};base.href=target!=='/'&&path.startsWith(target)?target:path.startsWith(github)?github:'/';document.head.append(base);}`;
+const errorBaseScript = `{const path=location.pathname;const base=document.querySelector('base');const target=${safeJson(origin.pathname)};const github=${safeJson(githubBase)};base.href=target!=='/'&&path.startsWith(target)?target:path.startsWith(github)?github:'/';}`;
 
 function render(page) {
   const isHome = page.path === 'index.html';
@@ -114,7 +121,7 @@ function render(page) {
 <head>
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="${escape(csp)}">
-${isError ? `<script>${errorBaseScript}</script>` : ''}
+${isError ? `<base href="${escape(origin.pathname)}"><script>${errorBaseScript}</script>` : ''}
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#050505">
 <meta name="referrer" content="strict-origin-when-cross-origin">
@@ -140,10 +147,10 @@ ${json ? `<script type="application/ld+json">${json}</script>` : ''}
 ${(page.scripts || []).map((script) => `<script type="module" src="./assets/js/${script}.js"></script>`).join('')}
 </head>
 <body${isHome ? ' class="home"' : ''}>
-<a class="skip" href="#conteudo">Pular para o conteúdo</a>
+<a class="skip" href="${isError ? './404.html' : ''}#conteudo">Pular para o conteúdo</a>
 ${header(page)}
 <main id="conteudo" tabindex="-1">${page.body}</main>
-${footer()}
+${footer(page.message)}
 ${floating ? `<a class="floating-wa" href="${escape(wa(page.message))}" target="_blank" rel="noopener noreferrer" aria-label="Falar com a Power Baterias pelo WhatsApp">${icon('whatsapp')}</a>` : ''}
 </body>
 </html>`;
@@ -151,7 +158,7 @@ ${floating ? `<a class="floating-wa" href="${escape(wa(page.message))}" target="
 
 function alias(path, target, title) {
   return {
-    path, title, description: 'Esta página mudou de endereço no site da Power Baterias.',
+    path, title, description: `${title}. Acesse a página atualizada da Power Baterias.`,
     noindex: true, canonical: absolute(target),
     body: `<section class="wrap legacy-redirect"><h1>${title}</h1><p>Encontre o conteúdo atualizado no endereço abaixo.</p>${action(rel(target), 'Abrir página atualizada')}</section>`
   };
@@ -182,8 +189,9 @@ const data = new URL('assets/data/', output);
 await mkdir(data, { recursive: true });
 const sedan = new URL('assets/models/power-executive.glb', output);
 await writeFile(new URL(sedan.href + '.gz'), gzipSync(await readFile(sedan), { level: 9 }));
-for (const file of await readdir(fromRoot('src/data/'))) {
-  if (file.endsWith('.json')) await cp(fromRoot(`src/data/${file}`), new URL(file, data));
+// Publicar apenas as bases necessárias à consulta, mesmo que existam outros arquivos locais.
+for (const file of ['products.json', 'vehicles.json', 'compatibility.json']) {
+  await cp(fromRoot(`src/data/${file}`), new URL(file, data));
 }
 
 const fonts = new URL('assets/fonts/', output);

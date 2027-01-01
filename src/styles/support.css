@@ -29,7 +29,7 @@
 }
 
 .support-hero__content {
-  width: 100%;
+  min-width: 0;
   padding-block: 5.5rem;
 }
 
