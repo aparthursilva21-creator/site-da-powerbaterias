@@ -5,7 +5,7 @@ const navigation = menuPanel.querySelector('nav');
 const mobile = matchMedia('(max-width: 940px)');
 if (document.querySelector('base')) {
   const skip = document.querySelector('.skip');
-  skip.setAttribute('href', `${location.pathname}${location.search}#conteudo`);
+  skip.href = new URL("#conteudo", location.href).href;
 }
 
 function closeMenu({ restoreFocus = false } = {}) {

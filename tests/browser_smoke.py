@@ -264,7 +264,7 @@ def test_layered_hero(browser, base, offline, screenshots):
         )
         kicker = hero.get_by_text(re.compile(r"^Power Baterias · Samambaia Norte / DF$", re.I))
         intro = hero.get_by_text(
-            "Energia, confiança e atendimento especializado para manter você sempre em movimento.", exact=True,
+            "Baterias Heliar e Moura, instalação e testes. Consulte a aplicação para o seu veículo.", exact=True,
         )
         garage = hero.get_by_role("link", name="Encontrar minha bateria", exact=True)
         sos = hero.get_by_role("link", name="Meu carro não liga", exact=True)

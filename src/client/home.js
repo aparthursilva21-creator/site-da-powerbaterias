@@ -5,17 +5,26 @@ function startMotion() {
   motionRequested = true;
   import('./home-motion.js').catch(() => {});
 }
-function scheduleMotion() {
-  requestAnimationFrame(() => {
-    if ('requestIdleCallback' in window) requestIdleCallback(startMotion, { timeout: 1300 });
-    else setTimeout(startMotion, 300);
-  });
+// The hero uses Web Animations. Defer GSAP until the editorial section
+// actually approaches the viewport, even on a fast connection.
+const editorial = document.querySelector('[data-reveal]');
+if (editorial && 'IntersectionObserver' in window) {
+  const observer = new IntersectionObserver(([entry]) => {
+    if (entry.isIntersecting) {
+      startMotion();
+      if (motionRequested) observer.disconnect();
+    }
+  }, { rootMargin: '100px' });
+  observer.observe(editorial);
+  const refresh = () => {
+    if (!motionRequested) {
+      observer.unobserve(editorial);
+      observer.observe(editorial);
+    }
+  };
+  prefersMotion.addEventListener('change', refresh);
+  navigator.connection?.addEventListener('change', refresh);
 }
-if (document.readyState === 'complete') scheduleMotion();
-else addEventListener('load', scheduleMotion, { once: true });
-prefersMotion.addEventListener('change', () => {
-  if (document.readyState === 'complete') scheduleMotion();
-});
 
 const video = document.querySelector('#hero-film');
 if (video) {

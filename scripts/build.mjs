@@ -138,6 +138,8 @@ ${page.noindex ? '<meta name="robots" content="noindex,follow">' : ''}
 <meta property="og:image" content="${escape(pageImage)}">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="./assets/images/brand/bolt.svg" type="image/svg+xml">
+${isHome ? `<link rel="preload" as="image" media="(max-width: 940px)" href="./assets/images/hero-bmw-mobile.webp" fetchpriority="high">
+<link rel="preload" as="image" media="(width > 940px)" href="./assets/images/hero-bmw.webp" fetchpriority="high">` : ''}
 <link rel="preload" href="./assets/fonts/manrope-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="./assets/fonts/space-grotesk-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="./assets/css/global.css">

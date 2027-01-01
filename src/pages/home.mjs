@@ -1,7 +1,7 @@
 import { action, escape, icon, photo, site, wa } from '../shared.mjs';
 import { batterySection } from './battery.mjs';
 
-const intro = 'Energia, confiança e atendimento especializado para manter você sempre em movimento.';
+const intro = 'Baterias Heliar e Moura, instalação e testes. Consulte a aplicação para o seu veículo.';
 const hasVideo = Boolean(site.heroVideo.webm || site.heroVideo.mp4);
 const budget = wa('Olá, Power Baterias! Gostaria de consultar opções de bateria e solicitar um orçamento.');
 
