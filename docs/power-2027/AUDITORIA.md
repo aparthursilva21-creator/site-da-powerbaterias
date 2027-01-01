@@ -29,3 +29,7 @@ Na main, as extremidades internas da vista inicial tinham RGB (5,25,14) e (7,42,
 
 Prioridades reversíveis: proteger composição, substituir o incremento contínuo de yaw e aro no tick por direção finita, revisar transições do cofre e fallback, corrigir sobreposições comerciais e testar rotas, foco, estado, custos e riscos. Não tocar em dados comerciais, GLBs ou dependências. Verificar regressões antes de recomendar qualquer integração.
 Na base verde os dois pontos iniciais deram (5,5,5), mesma cor da página. Ver captura das duas versões em shots. A folha de recuperação distingue a fotografia Heliar SLI Tech das malhas, sem atribuir SKU à foto.
+
+## Retorno do proprietário
+
+A referência é a campanha da bateria gigante caindo do céu. O cenário do filme disponível e a fotografia Heliar não comprovam essa origem. Conferir no pacote de QA [as nove representações](../../recovery/baterias.png) e [as variantes por capacidade](../../recovery/variantes.png). O mural também permanece sem identificação. Para retomar, importar uma cópia do projeto de campanha com texturas vinculadas, registrar hash, autoria e licença e validar a alça branca e a etiqueta com o proprietário antes de trocar a fábrica atual.

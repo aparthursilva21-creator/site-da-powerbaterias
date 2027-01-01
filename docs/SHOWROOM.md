@@ -1,4 +1,5 @@
 # Power Garage · Showroom interativo
+> Na branch 2027 a apresentação termina em sete segundos. Para os controles e medições atuais, consulte [a arquitetura](power-2027/ARQUITETURA_E_ANIMACOES.md) e [o QA](power-2027/QA_E_PERFORMANCE.md). As notas abaixo documentam a base histórica.
 
 A página power-garage.html é gerada com o restante do site. Execute `npm ci`, `npm test` e `npm run dev`. Abra http://localhost:3000/power-garage.html. A cena inicia ao entrar na área visível. Com economia de dados ou movimento reduzido, use **Explorar em 3D**. A foto serve de alternativa quando a cena não está ativa. A consulta e o WhatsApp funcionam sem WebGL.
 
