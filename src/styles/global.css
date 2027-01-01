@@ -134,3 +134,18 @@ svg{flex-shrink:0}
 @media(prefers-reduced-motion:reduce){
   *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important}
 }
+
+/* Keep navigation and forms usable throughout each entrance. */
+@media (prefers-reduced-motion:no-preference) {
+  body:not(.home) main h1 { animation: title-arrive .52s cubic-bezier(.2,.7,.2,1) backwards }
+  body:not(.home) main :is(.page-intro p, .catalog-product-lead, .article-intro p) {
+    animation: title-arrive .55s .08s ease-out backwards
+  }
+  body:not(.home) main :is(.catalog-item, .knowledge-item, .service-entry) {
+    animation: card-arrive .46s ease-out backwards
+  }
+  body:not(.home) main :is(.catalog-item, .knowledge-item, .service-entry):nth-child(3n+2) { animation-delay:.065s }
+  body:not(.home) main :is(.catalog-item, .knowledge-item, .service-entry):nth-child(3n) { animation-delay:.13s }
+}
+@keyframes title-arrive { from { opacity:.52; translate:0 10px } }
+@keyframes card-arrive { from { opacity:.68; translate:0 14px } }
