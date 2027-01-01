@@ -39,7 +39,7 @@ const garageViewer = `
       ${photo('./assets/images/hero-mobile.webp', '', { className: 'garage-poster', width: 840, height: 626, eager: true }).replace('<img ', '<img data-viewer-poster ')}
       <div class="studio-loader" data-loading hidden aria-hidden="true">Preparando o showroom<progress max="100"></progress></div>
       <div class="garage-canvas" data-viewer-canvas hidden></div>
-      <p class="garage-stage-label">Estúdio 3D</p>
+      <button type="button" class="garage-stage-label" data-skip-reveal hidden>Pular apresentação</button>
       <button type="button" class="button button--secondary garage-viewer-start" data-viewer-start hidden>Explorar em 3D</button>
     </div>
     <figcaption>

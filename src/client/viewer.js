@@ -267,7 +267,7 @@ export async function mountViewer(viewer) {
     controls.enablePan = false;
     controls.minPolarAngle = .16;
     controls.maxPolarAngle = 1.53;
-    controls.minDistance = extent * .28;
+    controls.minDistance = extent * .65;
     controls.maxDistance = extent * 4;
     controls.rotateSpeed = .68;
     // The base supports the tyre footprint, leaving the bumper overhang visible.
@@ -293,6 +293,7 @@ export async function mountViewer(viewer) {
       return defaultTarget.clone().addScaledVector(heading, 2.71 / Math.sin(shortFov));
     };
     const clock = playback();
+    const skip = viewer.querySelector('[data-skip-reveal]');
     const axis = new THREE.Vector3(0,1,0);
     const reduced = () => motion.matches || navigator.connection?.saveData;
     let opening = !reduced(), elapsed = 0, transitionStart = 0;
@@ -305,6 +306,7 @@ export async function mountViewer(viewer) {
 
     function refreshControls() {
       viewer.dataset.state = clock.state;
+      skip.hidden = !opening;
       spin.textContent = clock.paused ? 'Continuar' : opening || animation ? 'Pausar' : 'Reapresentar';
       spin.disabled = !animation && (open || reduced());
       hoodButton.textContent = open ? 'Fechar capô' : 'Abrir capô';
@@ -381,6 +383,7 @@ export async function mountViewer(viewer) {
       cancelAnimationFrame(request);
       request = 0;
       clock.enter('MANUAL_INSPECT');
+      status.textContent = orbitInstructions;
       illuminate(1);
       if (battery?.visible && !harness.visible) battery.visible = false;
       if (hood) {
@@ -389,6 +392,13 @@ export async function mountViewer(viewer) {
       }
       refreshControls();
     }
+    skip.addEventListener('click', () => {
+      if (!opening) return;
+      elapsed = 7;
+      present();
+      render();
+      spin.focus({preventScroll:true});
+    }, options);
     spin.addEventListener('click', () => {
       if (animation || opening) clock.pause(!clock.paused);
       else {
@@ -412,7 +422,7 @@ export async function mountViewer(viewer) {
       camera.aspect = w/h;
       camera.updateProjectionMatrix();
       if (opening) present();
-      else if (animation) animation.progress(animation.progress(), false);
+      else if (animation) animation.eventCallback('onUpdate')();
       else if (clock.state === 'MANUAL_INSPECT') {
         const delta = camera.position.clone().sub(controls.target);
         aim(delta.multiplyScalar(Math.min(previous,1.92)/Math.min(camera.aspect,1.92)).add(controls.target), controls.target);
@@ -428,6 +438,7 @@ export async function mountViewer(viewer) {
       const needsLift = openHood && Math.abs(initialHood-hoodBase) < 1.21;
       open = openHood;
       installed = install;
+      controls.minDistance = extent * (install ? .31 : .65);
       const initialTarget = controls.target.clone();
       const from = new THREE.Spherical().setFromVector3(camera.position.clone().sub(initialTarget));
       const destination = open ? openTarget : defaultTarget;
@@ -495,6 +506,7 @@ export async function mountViewer(viewer) {
         if (harness?.visible) harness.position.y = 0;
         opening = replay && !reduced();
         elapsed = 0;
+        if (!opening) illuminate(1);
         clock.enter(opening ? 'REVEAL' : installed ? 'BATTERY_INSPECT' : open ? 'ENGINE_OVERVIEW' : 'SHOWROOM_IDLE');
         controls.update();
         hoodButton.setAttribute('aria-expanded',String(open));
@@ -573,6 +585,7 @@ export async function mountViewer(viewer) {
       stage.hidden = true;
       buttons.hidden = true;
       poster.hidden = !poster.naturalWidth;
+      skip.hidden = true;
       viewer.dataset.state = 'CONTEXT_LOST';
       start.textContent = 'Reativar 3D';
       start.hidden = false;

@@ -3,7 +3,7 @@ from pathlib import Path
 import os
 from playwright.sync_api import sync_playwright, expect
 
-output = Path(os.environ.get('POWER_SCREENSHOTS', '../showroom'))
+output = Path(os.environ.get('POWER_SCREENSHOTS', '../qa2027/motion'))
 output.mkdir(exist_ok=True, parents=True)
 base = os.environ.get('POWER_BASE', 'http://localhost:3000/').rstrip('/')
 with sync_playwright() as pw:
@@ -23,6 +23,12 @@ with sync_playwright() as pw:
           proto.clear = function(...args) {
             if (this.canvas.isConnected && !this.getParameter(this.FRAMEBUFFER_BINDING))
               samples.push(performance.now());
+            // Trigger pause inside the reveal even when software rendering
+            // stalls Playwright's click stability checks for several seconds.
+            if (samples.length===3 && !window.pauseSent) {
+              window.pauseSent=true;
+              queueMicrotask(()=>document.querySelector('[data-spin]').click());
+            }
             return clear.apply(this,args);
           };""")
         page.goto(base + '/power-garage.html')
@@ -33,23 +39,28 @@ with sync_playwright() as pw:
         assert page.locator('[data-viewer-poster]').is_hidden()
         def capture(name):
             page.screenshot(path=output / f'{width}{name}.png')
-        page.wait_for_timeout(3800)
-        page.evaluate('samples.length=0')
-        for _ in range(160):
-            if page.evaluate('samples.length') >= 6:
-                break
-            page.wait_for_timeout(250)
-        assert page.evaluate('samples.length') >= 6, errors
-        samples, heap = page.evaluate('[samples,performance.memory.usedJSHeapSize]')
-        print(width, 'FPS estimate', round(1000*(len(samples)-1)/(samples[-1]-samples[0]),2),
-              'JS heap MiB', round(heap/1048576,1))
-        spin.click()
-        expect(spin).to_have_text('Retomar giro')
-        page.wait_for_timeout(600)
-        count = page.evaluate('samples.length')
-        page.wait_for_timeout(600)
-        assert count == page.evaluate('samples.length')
+        viewer = page.locator('[data-viewer]')
+        def state(name):
+            expect(viewer).to_have_attribute('data-state', name, timeout=60000)
+        def still():
+            page.wait_for_timeout(350)
+            count = page.evaluate('samples.length')
+            page.wait_for_timeout(700)
+            assert count == page.evaluate('samples.length')
+        state('PAUSED')
+        still()
         capture('pause')
+        spin.click()
+        state('REVEAL')
+        state('SHOWROOM_IDLE')
+        still()
+        capture('idle')
+        samples, heap = page.evaluate('[samples,performance.memory.usedJSHeapSize]')
+        assert len(samples) >= 6, errors
+        print(width, 'frames including pause', len(samples), 'heap MiB', round(heap/1048576,1))
+        spin.click()
+        state('REVEAL')
+        count = page.evaluate('samples.length')
         box = canvas.bounding_box()
         x, y = box['x'] + box['width']/2, box['y'] + box['height']/2
         page.mouse.move(x,y)
@@ -58,20 +69,34 @@ with sync_playwright() as pw:
         page.mouse.up()
         assert page.evaluate('samples.length') > count
         capture('drag')
-        spin.click()
-        expect(spin).to_have_text('Pausar giro')
-        page.wait_for_timeout(900)
+        state('MANUAL_INSPECT')
+        still()
+        canvas.press('ArrowLeft')
+        still()
         hood = page.locator('[data-viewer-hood]')
-        hood.click()
+        assert hood.evaluate('''b=>{b.click(); const first=b.closest('[data-viewer]').dataset.state;
+          b.click(); b.click(); return first}''') == 'HOOD_APPROACH'
+        state('ENGINE_OVERVIEW')
         expect(hood).to_have_attribute('aria-expanded','true',timeout=90000)
         capture('hood')
         page.locator('[data-viewer-install]').click()
         expect(page.locator('[data-viewer-status]')).to_contain_text('concluída', timeout=90000)
+        state('BATTERY_INSPECT')
         capture('battery')
+        page.click('[data-viewer-install]')
+        state('ENGINE_OVERVIEW')
         page.locator('[data-viewer-reset]').click()
         expect(spin).to_be_enabled(timeout=90000)
         expect(hood).to_have_attribute('aria-expanded','false')
+        state('SHOWROOM_IDLE')
+        still()
         capture('reset')
+        spin.click()
+        state('REVEAL')
+        page.emulate_media(reduced_motion='reduce')
+        state('SHOWROOM_IDLE')
+        still()
+        assert page.locator('.garage-viewer-canvas').count() == 1
         print(width, 'pause, drag, resume, hood, battery, reset OK',errors)
         page.close()
     assert not errors, errors

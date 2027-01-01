@@ -66,6 +66,7 @@
 .garage-poster { object-fit: cover; object-position: center; }
 .garage-poster { mask-image: radial-gradient(ellipse closest-side, black 75%, transparent); }
 .garage-stage-label {
+  border: 0; background: transparent; min-height: 44px; cursor: pointer; padding-inline: .5rem;
   position: absolute;
   z-index: 2;
   top: .9rem;
