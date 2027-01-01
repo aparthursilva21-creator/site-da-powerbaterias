@@ -30,44 +30,31 @@ export function buildTurntable(scene, height, radius) {
   const segment = new THREE.CylinderGeometry(radius+.004,radius+.004,.016,24,1,true,0,.55);
   for (let i=0; i<8; i++) add(collar,segment,neon,-.068).rotation.y = i * Math.PI/4;
 
-  // Fixed studio lamps behind the plinth. Their spread fades into the fog.
-  const wash = new THREE.ShaderMaterial({
-    uniforms: { power: { value: 0 } },
-    vertexShader: 'varying vec2 p; void main(){p=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-    fragmentShader: `varying vec2 p; uniform float power;
-      void main(){
-        float x=abs(p.x-.5);
-        float haze=exp(-x*8.)*exp(-p.y*4.);
-        float strip=exp(-x*6.)*exp(-p.y*3.8);
-        float fade=smoothstep(.0,.18,p.y)*(1.-smoothstep(.69,1.,p.y));
-        gl_FragColor=vec4(.13,.98,.44,power*fade*(.26*strip+.26*haze));
-      }`,
-    transparent:true, depthWrite:false, blending:THREE.AdditiveBlending
-  });
-  for (const side of [-1,1]) {
-    const light = add(base,new THREE.PlaneGeometry(8,4),wash,1.8);
-    light.position.x = -2.9 + side*2.53;
-    light.position.z = -2.9 - side*2.53;
-    light.rotation.y = .73;
-  }
-
-  // Radial falloff on the floor beneath the light strips.
+  // Only light reflected by the circular base reaches the page. Attenuate
+  // the spill at grazing angles and when zooming beyond the viewport.
   const glow = new THREE.ShaderMaterial({
     uniforms: { power: { value: 0 } },
-    vertexShader: 'varying vec2 p; void main(){p=uv-.5;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-    fragmentShader: `varying vec2 p; uniform float power;
+    vertexShader: `varying vec2 p; varying vec4 clip;
       void main(){
-        float d=length(p);
-        float spill=exp(-abs(d-.365)*44.);
-        gl_FragColor=vec4(.07,.95,.34,power*spill*.38);
+        p=uv-.5;
+        clip=projectionMatrix*modelViewMatrix*vec4(position,1.);
+        gl_Position=clip;
       }`,
-    blending: THREE.AdditiveBlending, transparent:true, depthWrite:false
+    fragmentShader: `varying vec2 p; varying vec4 clip; uniform float power;
+      void main(){
+        vec2 edge=abs(clip.xy/clip.w);
+        float fade=1.-smoothstep(.84,.99,max(edge.x,edge.y));
+        float d=abs(length(p)-.38);
+        float light=exp(-d*42.)*(1.-smoothstep(.07,.115,d));
+        gl_FragColor=vec4(.05,.57,.24,power*light*fade*.38);
+      }`,
+    transparent:true, depthWrite:false
   });
-  const spill = add(base,new THREE.PlaneGeometry(radius*2.74,radius*2.74),glow,-.110);
+  const spill = add(base,new THREE.CircleGeometry(radius/.76,128),glow,-.110);
   spill.rotation.x = -Math.PI/2;
   return { collar, illuminate(value) {
     neon.color.copy(green).multiplyScalar(value);
-    glow.uniforms.power.value = wash.uniforms.power.value = value;
+    glow.uniforms.power.value = value;
   }};
 }
 

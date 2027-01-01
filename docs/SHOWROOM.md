@@ -12,7 +12,7 @@ Para reproduzir o arquivo, baixe o [GLB original](https://models.vinish.dev/real
 
 - Entre-eixos de 2,98 m, teto cerca de 44 mm mais baixo e balanço traseiro cerca de 91 mm menor em relação ao Executive original. Ajustes de via, pneus e altura dos centros das rodas. Cinco pares de raios bifurcados por roda, mantendo freios e pneus da base.
 - Grade com 21 lâminas, aletas inferiores e spoiler modelados. O capô de 1.530 triângulos é uma peça isolada pela conectividade da superfície. Articula-se junto ao para-brisa com duas hastes móveis. A cena do GLB soma 133.932 triângulos contando as quatro rodas.
-- Pintura preta com verniz físico, borracha fosca, vidro e metal separados. Ambiente sintético de estúdio pré-filtrado com PMREM, recorte verde moderado e sombras de contato. A câmera baixa usa campo vertical de 24° e distância calculada pela proporção do visor.
+- Pintura esmeralda metálica com verniz físico, borracha fosca, vidro e metal separados. Ambiente sintético de estúdio pré-filtrado com PMREM, recorte verde moderado e sombras de contato. A câmera baixa usa campo vertical de 24° e distância calculada pela proporção do visor.
 - Na instalação direta, a câmera passa primeiro pelo cofre e só depois avança sobre a bandeja. A resolução cai sob carga durante o movimento e sobe em repouso para suavizar contornos. Não há medição de temperatura ou autonomia.
 
 ## Arquivos e comportamento
@@ -27,10 +27,18 @@ Para reproduzir o arquivo, baixe o [GLB original](https://models.vinish.dev/real
 
 Com Playwright disponível, defina CHROMIUM_EXECUTABLE para o Chromium local se necessário. Rode `python tests/browser_smoke.py http://localhost:3000/` e `python tests/showroom.py`. A variável POWER_SCREENSHOTS define a pasta das capturas. O segundo teste estima a frequência de desenho pelos clears do framebuffer principal durante o giro. A memória é do heap JavaScript do Chromium, sem incluir GPU e processo inteiro. A medição varia conforme GPU, CPU e configurações do navegador. O teste de compatibilidade usa a seleção do Tracker 2023 e confere o endereço e a mensagem do WhatsApp sem enviar nada.
 
-## Verificação local do Executive Sedan
+## Medições anteriores à revisão esmeralda
 
 - Ambiente de testes Cloud com Chromium e SwiftShader, sem GPU física. O giro atingiu cerca de 2,40 FPS com 1440 × 920 e 8,26 FPS com 390 × 920. Heap JS amostrado de 33,7 e 40,3 MiB, respectivamente. O desempenho por software ficou abaixo do necessário para movimento fluido. A amostra curta não prevê desempenho de um celular real.
 - O teste de interação confirmou WebGL2, pôster oculto, pausa sem redesenhos, arraste, retomada, capô aberto, encaixe e retorno nas duas larguras. Sem erros de console na sequência.
 - 19 testes Node passaram. A suíte geral de navegador verificou 15 rotas em nove larguras, com consulta, WhatsApp, navegação e fallback.
 - Skills consultadas no trabalho do projeto: cloud-environment:cloud-environment-runtime para ambiente, preview e testes, plugin-management:plugin-management para descoberta. Não havia skill de modelagem ou animação Three.js no catálogo disponível. Não foi instalada biblioteca adicional.
 - Antes de uma publicação futura, validar o desempenho em dispositivos físicos e conferir a origem do GitHub Pages. O repositório tinha publicação legada concorrendo com o workflow de dist.
+
+## Revisão esmeralda
+
+O fundo opaco #0c1012, o plano de 36 m e dois painéis visíveis criavam uma descontinuidade em relação ao #050505 do site. O GLB contém as peças do carro. O estúdio de reflexos fica em uma cena PMREM independente. O renderer agora limpa o canal alfa com zero e usa fundo nulo. O palco circular recebe sombras e tem um halo radial com intensidade zero no limite. O degradê CSS que cobria o canvas foi removido. A máscara restante pertence apenas à foto de contingência.
+
+A pintura é compartilhada entre capô e carroceria. O revestimento interno do capô continua preto. A vista de abertura mostra a plataforma inteira e a vista de instalação enquadra o motor de perto. Nesse último enquadramento, o próprio veículo e o piso ocupam as margens do quadro.
+
+Para verificar a integração, capture a área do canvas sem foco pelo teclado e compare os pixels de cada lado ao fundo da página, nas vistas inicial, frontal, lateral e com capô aberto. Ao ampliar manualmente ou entrar na bateria, diferencie o recorte das peças dos pixels de fundo.

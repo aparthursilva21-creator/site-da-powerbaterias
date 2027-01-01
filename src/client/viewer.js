@@ -62,8 +62,8 @@ function studio(scene, renderer, floorHeight) {
   pmrem.dispose();
   scene.environment = environment.texture;
   scene.environmentIntensity = .64;
-  scene.background = new THREE.Color(0x0c1012);
-  scene.fog = new THREE.Fog(0x0c1012, 14, 25);
+  // PMREM lights the surfaces only. Empty pixels belong to the page.
+  scene.background = null;
   scene.add(new THREE.HemisphereLight(0xdbe4e0, 0x545963, 1.33));
   const key = new THREE.DirectionalLight(0xffffff, 2.2);
   key.position.set(5, 7, -1);
@@ -73,13 +73,6 @@ function studio(scene, renderer, floorHeight) {
   Object.assign(key.shadow.camera, { left: -4, right: 4, top: 4, bottom: -4, near: .5, far: 20 });
   const rim = new THREE.DirectionalLight(0xabffc8, 1.15);
   rim.position.set(-5, 1.3, -1.5);
-  const floor = new THREE.Mesh(
-    new THREE.PlaneGeometry(36, 36),
-    new THREE.MeshLambertMaterial({ color: 0x090c0e })
-  );
-  floor.rotateX(-Math.PI / 2);
-  floor.position.y = floorHeight - .112;
-  floor.receiveShadow = true;
   // Penumbra under the chassis keeps the tyres grounded even at grazing angles.
   const contact = document.createElement('canvas');
   contact.width = contact.height = 128;
@@ -90,7 +83,7 @@ function studio(scene, renderer, floorHeight) {
   shade.addColorStop(1, '#0000');
   ctx.fillStyle = shade;
   ctx.fillRect(0, 0, 128, 128);
-  const shadow = new THREE.Mesh(new THREE.PlaneGeometry(3.8, 7.1),
+  const shadow = new THREE.Mesh(new THREE.PlaneGeometry(2.65, 4.48),
     new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(contact), transparent: true, depthWrite: false }));
   shadow.rotateX(-Math.PI / 2);
   shadow.position.y = floorHeight + .002;
@@ -107,7 +100,7 @@ function studio(scene, renderer, floorHeight) {
   const bayLight = new THREE.SpotLight(0xffffff, 0, 8, .5, .55, 2);
   bayLight.position.set(1, 3.2, 3.8);
   bayLight.target.position.set(.25, .5, 1.6);
-  scene.add(key, rim, floor, bayLight, bayLight.target);
+  scene.add(key, rim, bayLight, bayLight.target);
   return { environment, key, bayLight, shadow, rim };
 }
 
@@ -124,7 +117,8 @@ export async function mountViewer(viewer) {
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
   const spin = viewer.querySelector('[data-spin]');
   const compact = matchMedia('(max-width: 768px)').matches || navigator.hardwareConcurrency <= 4;
-  const renderer = new THREE.WebGLRenderer({ antialias: !compact, powerPreference: 'high-performance' });
+  const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: !compact, powerPreference: 'high-performance' });
+  renderer.setClearColor(0x000000, 0);
   const gl = renderer.getContext();
   const debug = gl.getExtension('WEBGL_debug_renderer_info');
   const software = debug && /swiftshader|llvmpipe|software/i.test(gl.getParameter(debug.UNMASKED_RENDERER_WEBGL));
@@ -189,8 +183,8 @@ export async function mountViewer(viewer) {
     const hood = car.getObjectByName('Hood');
     const hoodBase = hood?.rotation.x ?? 0;
     const paint = new THREE.MeshPhysicalMaterial({
-      color: 0x0c1017, metalness: .46, roughness: .39,
-      clearcoat: .26, clearcoatRoughness: .32, specularIntensity: .48
+      color: 0x007046, metalness: .72, roughness: .265,
+      clearcoat: .84, clearcoatRoughness: .145, specularIntensity: .65
     });
 
     const lamps = new Set();
@@ -199,7 +193,6 @@ export async function mountViewer(viewer) {
       if (!material) return;
       if (material.name === 'Paint_Blue') {
         mesh.material = paint;
-
       }
       if (material.name === 'Glass') {
         material.roughness = .21;
@@ -207,8 +200,8 @@ export async function mountViewer(viewer) {
         material.color.set(0x101b25);
         material.depthWrite = false;
       }
-      if (material.name.startsWith('Alloy')) {
-        material.color.set(0x393f47);
+      if (material.name.startsWith('Alloy') || material.name === 'Forged') {
+        material.color.set(0x22252a);
         material.metalness = .84;
         material.roughness = .26;
       }
@@ -273,16 +266,17 @@ export async function mountViewer(viewer) {
     function illuminate(amount) {
       table.illuminate(amount);
       lightProjectors(THREE.MathUtils.smoothstep(amount, .28, .96));
-      lighting.rim.intensity = 0.16 * amount;
+      lighting.rim.intensity = .48 * amount;
       lighting.key.intensity = .26 + 1.38 * amount;
       scene.environmentIntensity = .15 + .49 * amount;
       for (const lamp of lamps) lamp.emissiveIntensity = 2.4 * THREE.MathUtils.smoothstep(amount, .28, .96);
     }
     const defaultTarget = new THREE.Vector3(center.x, bounds.min.y + size.y * .452, center.z);
-    const openTarget = new THREE.Vector3(0, .88, 1.46);
+    const openTarget = new THREE.Vector3(0, .72, .28);
     const installTarget = new THREE.Vector3(.36, .66, 1.69);
     const bayDirection = new THREE.Vector3(.24, .81, .7).normalize();
-    const openPose = () => openTarget.clone().addScaledVector(bayDirection, 5.99 * Math.max(1, 1.15 / camera.aspect));
+    const hoodDirection = new THREE.Vector3(.50, .57, 1).normalize();
+    const openPose = () => openTarget.clone().addScaledVector(hoodDirection, 9.55 * Math.max(1, 1.34 / camera.aspect));
     const installPose = () => installTarget.clone().addScaledVector(bayDirection, 2.35 * Math.max(1, 1.15 / camera.aspect));
     const defaultPose = () => {
       const shortFov = Math.atan(Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * Math.min(1.92, camera.aspect));

@@ -29,7 +29,7 @@ with sync_playwright() as pw:
         spin = page.locator('[data-spin]')
         canvas = page.locator('.garage-viewer-canvas')
         expect(spin).to_be_visible(timeout=90000)
-        assert canvas.evaluate('c=>!!c.getContext("webgl2")')
+        assert canvas.evaluate('c=>c.getContext("webgl2")?.getContextAttributes().alpha')
         assert page.locator('[data-viewer-poster]').is_hidden()
         def capture(name):
             page.screenshot(path=output / f'{width}{name}.png')
