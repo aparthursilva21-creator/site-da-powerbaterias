@@ -51,11 +51,18 @@ const productMedia = (product, expanded = false) => {
   return `<div class="catalog-media catalog-media--${mediaStyle}" data-product-media>${features}${fallback}</div>`;
 };
 
-function productCard(product) {
+const brandPhotos = { Heliar: 'heliar-he60dd', Moura: 'moura-efb-detalhe' };
+
+function productCard(product, byBrand = false) {
+  const photo = byBrand && brandPhotos[product.brand];
+  const media = photo ? { ...product, images: [{
+    src: `./assets/images/linhas/${photo}.webp`,
+    alt: `Imagem ilustrativa da marca ${product.brand}`,
+  }] } : product;
   return `<article class="catalog-item" data-catalog-product data-brand="${escape(product.brand)}" data-model="${escape(product.model)}" data-category="${escape(product.categories.join(' '))}" data-capacity="${escape(product.capacityAh)}" data-technology="${escape(product.technology || '')}">
-    ${productMedia(product)}
+    ${productMedia(media)}
     <div class="catalog-item-body">
-      <h3>${escape(productName(product))}</h3>
+      <h3>${escape(byBrand ? product.brand : productName(product))}</h3>
       <p class="catalog-item-specs">${escape(product.capacityAh)} Ah${product.cca ? ` <span aria-hidden="true">·</span> CCA ${escape(productCCA(product))}` : ''}</p>
       <div class="catalog-item-actions">
         <a class="catalog-details-link" href="./${productPath(product)}" aria-label="Ver detalhes de ${escape(productName(product))}">Ver detalhes</a>
@@ -102,12 +109,12 @@ const catalogPage = {
       </div>
       <div class="lines-list" id="lines-list">
         ${[
-          ['heliar-he60dd','Heliar HE60DD','Caixa branca'],
-          ['moura-efb-detalhe','Moura EFB','Detalhe da embalagem'],
+          ['heliar-he60dd','Heliar','Caixa branca'],
+          ['moura-efb-detalhe','Moura','Detalhe da embalagem'],
           ['heliar-preta-rotulo-verde','Heliar','Rótulo verde'],
           ['heliar-rotulo-roxo','Heliar','Rótulo roxo'],
           ['america-rotulo-laranja','América','Rótulo laranja'],
-          ['cral-prime-azul','Cral Prime','Tampa azul'],
+          ['cral-prime-azul','Cral','Tampa azul'],
           ['cral-faixa-amarela','Cral','Faixa amarela'],
           ['cral-preta-faixa-azul','Cral','Faixa azul'],
           ['bianchini','Bianchini','Rótulo azul']
@@ -120,7 +127,7 @@ const catalogPage = {
     </section>
     <section class="wrap section catalog-section" aria-labelledby="catalog-title">
       <div class="catalog-heading">
-        <div><h2 id="catalog-title">Encontre um modelo</h2><p class="muted">Busque pelo código ou use os filtros.</p></div>
+        <div><h2 id="catalog-title">Encontre um modelo</h2><p class="muted">Busque pelo código ou use os filtros. As fotos representam a marca e podem diferir do modelo.</p></div>
         ${action('./power-garage.html', 'Consultar meu veículo', { variant: 'secondary' })}
       </div>
       <form class="catalog-filters" data-catalog-filters hidden novalidate>
@@ -138,7 +145,7 @@ const catalogPage = {
       </form>
       <noscript><p class="catalog-empty">A lista de modelos está disponível abaixo. Ative o JavaScript para usar a pesquisa e os filtros.</p></noscript>
       <div class="catalog-list" data-catalog-list>
-        ${products.map(productCard).join('')}
+        ${products.map(product => productCard(product, true)).join('')}
       </div>
       ${products.length ? `<div class="catalog-empty" data-catalog-empty hidden>
         <h3>Nenhum modelo encontrado</h3>
@@ -282,7 +289,7 @@ function productPage(product) {
     </section>
     ${related.length ? `<section class="wrap section catalog-related" aria-labelledby="related-products">
       <div class="catalog-heading"><h2 id="related-products">Modelos da mesma categoria</h2><a href="./baterias.html">Ver catálogo</a></div>
-      <div class="catalog-list">${related.map(productCard).join('')}</div>
+      <div class="catalog-list">${related.map(product => productCard(product)).join('')}</div>
     </section>` : ''}`,
   };
 }

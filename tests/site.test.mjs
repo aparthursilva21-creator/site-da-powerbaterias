@@ -163,7 +163,14 @@ test('links públicos de consulta usam o WhatsApp da empresa e não carregam seu
 
 test('catálogo usa nove imagens de estúdio e diferencia HE60DD de HE60HD', () => {
   const catalog = readFileSync(join(dist, 'baterias.html'), 'utf8')
-  assert.match(catalog, /Heliar HE60DD/)
+  assert.doesNotMatch(catalog, /<strong>(Heliar HE60DD|Moura EFB|Cral Prime)<\/strong>/)
+  const cards = catalog.match(/<article class="catalog-item"[^]*?<\/article>/g)
+  assert.equal(cards.length, 11)
+  for (const card of cards) {
+    const brand = card.match(/data-brand="([^"]+)"/)[1]
+    assert.ok(card.includes(`<h3>${brand}</h3>`))
+    assert.ok(card.includes(brand === 'Heliar' ? 'linhas/heliar-he60dd.webp' : 'linhas/moura-efb-detalhe.webp'))
+  }
   assert.equal(new Set(catalog.match(/linhas\/[\w-]+\.webp/g)).size, 9)
   assert.doesNotMatch(catalog, /america-rotulo-cinza|<\/strong><span>/)
   assert.match(readFileSync(join(dist, 'index.html'), 'utf8'), /hero-bmw-mobile.webp/)
