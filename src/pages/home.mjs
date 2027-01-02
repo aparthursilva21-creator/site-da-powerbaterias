@@ -31,19 +31,23 @@ export const pages = [{
   description: 'Baterias Heliar e Moura em Samambaia Norte, Brasília. Consulte a aplicação no Power Garage e fale com a equipe para instalação, testes e atendimento emergencial.',
   styles: ['home', 'battery'],
   scripts: ['home', 'battery'],
-  image: './assets/images/loja/fachada-entrada.webp',
+  image: './assets/images/hero-bmw.webp',
   body: `
 <section class="hero" aria-labelledby="home-title">
   <div class="hero-media">
     <div class="exposure">
     <picture>
-      <source media="(max-width: 940px)" srcset="./assets/images/loja/fachada-frontal.webp" width="1200" height="1600">
-      <img src="./assets/images/loja/fachada-entrada.webp" width="1200" height="1600" alt="Fachada da Power Baterias em Samambaia Norte, com a placa Heliar e a entrada da loja" fetchpriority="high" decoding="async">
+      <source media="(max-width: 940px)" srcset="./assets/images/hero-bmw-mobile.webp" width="960" height="736">
+      <img src="./assets/images/hero-bmw.webp" width="1672" height="941" alt="BMW preta de frente em três quartos, com faróis brancos acesos e reflexos no piso molhado de uma garagem escura." fetchpriority="high" decoding="async">
     </picture>
+    <div class="headlights" aria-hidden="true"></div>
+    <div class="wet-floor" aria-hidden="true"></div>
+    <div class="low-fog" aria-hidden="true"></div>
+    <div class="mist" aria-hidden="true"></div>
     </div>
     ${heroVideo()}
   </div>
-  <button class="scene-toggle" type="button" hidden aria-label="Pausar animação da fachada">${icon('pause')}</button>
+  <button class="scene-toggle" type="button" hidden aria-label="Pausar animação da BMW">${icon('pause')}</button>
   <div class="hero-veil"></div>
   <div class="wrap hero-main">
     <div class="hero-content">
@@ -74,8 +78,8 @@ export const pages = [{
       <a class="text-link" href="./sobre.html">Conhecer a Power Baterias</a>
     </div>
     <figure class="home-install">
-      ${photo('./assets/images/loja/heliar-america-expositor-1.jpg', 'Baterias Heliar e América nas prateleiras da Power Baterias', { width: 1200, height: 1600 })}
-      <figcaption>Power Baterias · Samambaia Norte</figcaption>
+      ${photo('./assets/images/linhas/heliar-preta-rotulo-verde.webp', 'Bateria Heliar preta com rótulo verde', { width: 768, height: 512 })}
+      <figcaption>Imagem ilustrativa</figcaption>
     </figure>
   </div>
 </section>
@@ -91,11 +95,11 @@ ${batterySection()}
     <div class="brand-lines">
       <div class="brand-line">
         <div class="brand-line-copy"><h3>Heliar</h3><p>Confira no catálogo as tecnologias e especificações publicadas pelo fabricante.</p><a class="text-link" href="./baterias.html?marca=Heliar">Explorar Heliar</a></div>
-        ${photo('./assets/images/loja/heliar-he60dd-frente.jpg', 'Bateria Heliar HE60DD no expositor', { width: 1200, height: 1600, className: 'brand-photo' })}
+        ${photo('./assets/images/linhas/heliar-he60dd.webp', 'Heliar HE60DD em imagem ilustrativa', { width: 1200, height: 900, className: 'brand-photo' })}
       </div>
       <div class="brand-line brand-line--moura">
         <div class="brand-line-copy"><h3>Moura</h3><p>Explore as linhas convencionais, EFB e AGM e consulte a aplicação adequada.</p><a class="text-link" href="./baterias.html?marca=Moura">Explorar Moura</a></div>
-        ${photo('./assets/images/loja/moura-efb-frame-frontal.jpg', 'Detalhe da embalagem de uma bateria Moura EFB', { width: 576, height: 1024, className: 'brand-photo' })}
+        ${photo('./assets/images/linhas/moura-efb-detalhe.webp', 'Detalhe ilustrativo da embalagem Moura EFB', { width: 1200, height: 900, className: 'brand-photo' })}
       </div>
     </div>
     <div class="actions brand-actions">${action('./power-garage.html', 'Consultar compatibilidade', { variant: 'outline' })}${action(budget, 'Solicitar orçamento', { external: true, icon: 'whatsapp' })}</div>

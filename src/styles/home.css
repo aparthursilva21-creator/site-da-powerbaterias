@@ -64,7 +64,7 @@
 .brand-line--moura{border-left:1px solid #323632;background:radial-gradient(ellipse at 94% 36%,#1e2520,transparent 78%),#101310}
 .brand-line h3{font-size:clamp(1.75rem,3.7vw,3.15rem)}
 .brand-line p{color:var(--muted);margin-top:12px;max-width:31ch}
-.brand-photo{width:39%;aspect-ratio:3/4;height:auto;object-fit:cover;object-position:center 70%;border-radius:6px;transition:transform .25s}
+.brand-photo{width:42%;aspect-ratio:4/3;height:auto;object-fit:contain;border-radius:6px;transition:transform .25s}
 .brand-line:hover .brand-photo,.brand-line:focus-within .brand-photo{transform:scale(1.045)}
 .brand-actions{margin-top:24px}
 .home-garage{isolation:isolate;position:relative;overflow:hidden;background:#101310}
@@ -146,15 +146,39 @@
 }
 
 /* Todas as luzes acompanham o mesmo plano óptico da fotografia. */
+.exposure{--near:71%;--far:46%;--level:56.5%;transform-origin:72% 58%}
+.headlights,.mist,.low-fog,.wet-floor{position:absolute;inset:0;opacity:0;pointer-events:none}
+.headlights{
+  background:
+    radial-gradient(ellipse 7% 5% at var(--near) var(--level),#d5edff99,transparent),
+    radial-gradient(ellipse 14% 1% at var(--near) var(--level),#c4e0ff80,transparent),
+    radial-gradient(ellipse 4% 4% at var(--far) var(--level),#e1f1ff94,transparent);
+  mix-blend-mode:screen
+}
+.hero-media .exposure .body-glint{
+  mix-blend-mode:screen;opacity:0;clip-path:inset(34% 0 20%);
+  mask-image:linear-gradient(110deg,transparent 43%,black 50%,transparent 57%);
+  mask-size:350% 100%
+}
+.low-fog{background:radial-gradient(ellipse 20% 5% at var(--far) 78%,#bfdbdf40,transparent),
+  radial-gradient(ellipse 16% 7% at var(--near) 80%,#abc4ba25,transparent)}
+.wet-floor{
+  background:
+    radial-gradient(ellipse 4% 12% at var(--near) 88%,#c6e0ff45,transparent),
+    radial-gradient(ellipse 3% 10% at var(--far) 86%,#fff6da42,transparent);
+  mix-blend-mode:screen
+}
+.mist{background:radial-gradient(ellipse 12% 10% at 39% 66%,#aec3c940,transparent),
+  radial-gradient(ellipse 9% 16% at 47% 43%,#c5d8df25,transparent)}
 .scene-toggle{position:absolute;right:8%;bottom:7%;z-index:2;width:44px;height:44px;color:#fff;background:#050805aa;border:1px solid #ffffff55;border-radius:50%;cursor:pointer}
 .scene-toggle svg{width:17px;height:17px;margin:auto}
 .scene-toggle:hover{border-color:var(--hero-accent)}
 .scene-toggle.paused svg{display:none}
 .scene-toggle.paused:after{content:"";display:block;margin:auto;width:0;border:7px solid transparent;border-left:11px solid white;border-right:0}
 @media(max-width:940px){
-
+  .exposure{--near:54%;--far:14%;--level:50%;transform-origin:55% 54%}
   .scene-toggle{position:relative;grid-area:2/1;place-self:end start;bottom:4px;right:auto;margin-left:var(--gutter)}
-
+  .mist{transform:translateX(-30%)}
 }
 @media(prefers-reduced-motion:no-preference){
   .hero-content h1,.hero-content .lede{animation:reveal-copy .72s cubic-bezier(.2,.7,.2,1) backwards}
@@ -162,9 +186,4 @@
 }
 @keyframes reveal-copy{from{translate:0 9px;opacity:.55}}
 
-@media(min-width:941px){
-  .hero-media .exposure{inset:0 0 0 auto;width:57%;height:100%;aspect-ratio:auto;mask-image:linear-gradient(90deg,transparent,#000 34%)}
-  .hero-media img{object-position:center 42%}
-}
-@media(max-width:940px){.hero-media img{object-position:center 43%}}
-@media(max-width:550px){.brand-line{display:grid;gap:20px}.brand-photo{grid-row:1;width:100%;aspect-ratio:1.25;object-position:center 83%}}
+@media(max-width:550px){.brand-line{display:grid;gap:20px}.brand-photo{grid-row:1;width:100%}}

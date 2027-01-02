@@ -92,9 +92,36 @@ const catalogPage = {
   scripts: ['catalog'],
   message: catalogMessage,
   body: `${intro('Catálogo Power Baterias', 'Baterias', catalogIntroText)}
+    <section class="wrap studio-lines" id="fotos" aria-labelledby="lines-title">
+      <div class="lines-heading">
+        <h2 id="lines-title">Conheça as linhas</h2>
+        <div class="lines-controls" hidden>
+          <button type="button" aria-label="Baterias anteriores" aria-controls="lines-list" disabled>‹</button>
+          <button type="button" aria-label="Próximas baterias" aria-controls="lines-list">›</button>
+        </div>
+      </div>
+      <div class="lines-list" id="lines-list">
+        ${[
+          ['heliar-he60dd','Heliar HE60DD','Caixa branca'],
+          ['moura-efb-detalhe','Moura EFB','Detalhe da embalagem'],
+          ['heliar-preta-rotulo-verde','Heliar','Rótulo verde'],
+          ['heliar-rotulo-roxo','Heliar','Rótulo roxo'],
+          ['america-rotulo-laranja','América','Rótulo laranja'],
+          ['america-rotulo-cinza','América','Rótulo cinza'],
+          ['cral-prime-azul','Cral Prime','Tampa azul'],
+          ['cral-faixa-amarela','Cral','Faixa amarela'],
+          ['cral-preta-faixa-azul','Cral','Faixa azul'],
+          ['bianchini','Bianchini','Rótulo azul']
+        ].map(([file,name,detail]) => `<a href="./assets/images/linhas/${file}.webp">
+          <img src="./assets/images/linhas/${file}.webp" alt="" loading="lazy" decoding="async">
+          <strong>${name}</strong><span>${detail}</span>
+        </a>`).join('')}
+      </div>
+      <p class="muted">Imagens ilustrativas. Confira as especificações nas fichas e consulte a disponibilidade com a equipe.</p>
+    </section>
     <section class="wrap section catalog-section" aria-labelledby="catalog-title">
       <div class="catalog-heading">
-        <div><h2 id="catalog-title">Encontre um modelo</h2><p class="muted">Busque pelo código ou use os filtros. <a href="#fotos">Ver fotos da loja</a></p></div>
+        <div><h2 id="catalog-title">Encontre um modelo</h2><p class="muted">Busque pelo código ou use os filtros.</p></div>
         ${action('./power-garage.html', 'Consultar meu veículo', { variant: 'secondary' })}
       </div>
       <form class="catalog-filters" data-catalog-filters hidden novalidate>
@@ -119,23 +146,6 @@ const catalogPage = {
         <p>Confira o código ou limpe os filtros. A equipe também pode consultar outra referência.</p>
         <button type="button" class="button button--secondary" data-catalog-reset>Ver todos os modelos</button>
       </div>` : `<div class="catalog-empty"><h3>Catálogo em atualização</h3><p>Fale com a equipe para consultar modelos e disponibilidade.</p></div>`}
-      <section class="store-photos" aria-labelledby="photos-title" id="fotos">
-        <h2 id="photos-title">Nas prateleiras da Power</h2>
-        <p class="muted">Fotos da loja em Samambaia Norte. Consulte a equipe para confirmar o modelo e a disponibilidade.</p>
-        <div class="store-gallery">
-          ${[
-            ['heliar-he60dd-frente', 'Heliar HE60DD', 'Frente da bateria branca com etiqueta verde', 'heliar-he60dd-topo', 'Ver a tampa'],
-            ['moura-efb-frame-lateral', 'Moura EFB', 'Detalhe da embalagem vista de lado', 'moura-efb-frame-frontal', 'Ver a frente'],
-            ['heliar-america-expositor-1', 'América e Heliar', 'Baterias nos expositores da loja'],
-            ['cral-bianchini-expositor', 'Cral e Bianchini', 'Baterias nas prateleiras do expositor amarelo']
-          ].map(([file,label,alt,extra,view]) => `<figure>
-            <a href="./assets/images/loja/${file}.jpg" aria-label="Ampliar foto de ${label}">
-              <img src="./assets/images/loja/${file}.jpg" alt="${alt}" loading="lazy" decoding="async">
-            </a>
-            <figcaption>${label}${extra ? `<a href="./assets/images/loja/${extra}.jpg" aria-label="${view} de ${label}">${view}</a>` : ''}</figcaption>
-          </figure>`).join('')}
-        </div>
-      </section>
       <div class="catalog-assistance">
         <div><h2>Precisa de outra bateria?</h2><p class="muted">Informe o modelo, o ano e a motorização do veículo para consultar outras opções e pedir um orçamento.</p></div>
         ${action(wa(catalogMessage), 'Falar pelo WhatsApp', { external: true })}

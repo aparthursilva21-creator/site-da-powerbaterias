@@ -109,7 +109,7 @@ const errorBaseScript = `{const path=location.pathname;const base=document.query
 function render(page) {
   const isHome = page.path === 'index.html';
   const isError = page.path === '404.html';
-  const pageImage = assetAbsolute(page.image || asset('images/loja/fachada-frontal.webp'));
+  const pageImage = assetAbsolute(page.image || asset('images/hero-bmw.webp'));
   const schema = page.schema || (isHome ? business : null);
   const json = schema ? safeJson(schema) : null;
   const scripts = ["'self'", ...(isError ? [digest(errorBaseScript)] : []), ...(json ? [digest(json)] : [])].join(' ');
@@ -138,8 +138,8 @@ ${page.noindex ? '<meta name="robots" content="noindex,follow">' : ''}
 <meta property="og:image" content="${escape(pageImage)}">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="./assets/images/brand/bolt.svg" type="image/svg+xml">
-${isHome ? `<link rel="preload" as="image" media="(max-width: 940px)" href="./assets/images/loja/fachada-frontal.webp" fetchpriority="high">
-<link rel="preload" as="image" media="(width > 940px)" href="./assets/images/loja/fachada-entrada.webp" fetchpriority="high">` : ''}
+${isHome ? `<link rel="preload" as="image" media="(max-width: 940px)" href="./assets/images/hero-bmw-mobile.webp" fetchpriority="high">
+<link rel="preload" as="image" media="(width > 940px)" href="./assets/images/hero-bmw.webp" fetchpriority="high">` : ''}
 <link rel="preload" href="./assets/fonts/manrope-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="./assets/fonts/space-grotesk-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="./assets/css/global.css">
@@ -186,7 +186,8 @@ await mkdir(output, { recursive: true });
 await cp(fromRoot('public'), output, {
   recursive: true,
   filter: path => !path.endsWith('/sport-sedan-hood.glb')
-    && !/assets\/images\/(?:battery|service|garage|maintenance|hero(?:-bmw)?(?:-mobile)?|sos|heliar-origem)\.webp$/.test(path)
+    && !/images\/loja\/(?!fachada-frontal\.webp$)/.test(path)
+    && !/assets\/images\/(?:battery|service|garage|maintenance|hero(?:-mobile)?|sos|heliar-origem)\.webp$/.test(path)
 });
 const data = new URL('assets/data/', output);
 await mkdir(data, { recursive: true });

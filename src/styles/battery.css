@@ -11,7 +11,7 @@
 .battery-visual{min-width:0}.battery-figure{margin:0}
 .battery-stage{position:relative;isolation:isolate;width:100%;aspect-ratio:1.65;overflow:hidden;background:radial-gradient(ellipse at 62% 50%,#273427,#131714 57%,#0a0c0b);border:1px solid #272d26;border-radius:8px}
 .battery-stage .battery-poster,.battery-stage .battery-canvas{position:absolute;inset:0;width:100%;height:100%}
-.battery-stage .battery-poster{object-fit:cover;object-position:center 66%;color:#cbcec9}
+.battery-stage .battery-poster{object-fit:contain;object-position:center;color:#cbcec9}
 .battery-stage .battery-canvas{z-index:1;pointer-events:none}
 .battery-canvas canvas{display:block;width:100%;height:100%}
 .battery-stage--loaded .battery-poster{visibility:hidden}

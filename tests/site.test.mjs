@@ -161,15 +161,19 @@ test('links públicos de consulta usam o WhatsApp da empresa e não carregam seu
   }
 })
 
-test('galeria da loja distingue HE60DD da ficha HE60HD e só usa fotos locais', () => {
+test('catálogo usa dez imagens de estúdio e diferencia HE60DD de HE60HD', () => {
   const catalog = readFileSync(join(dist, 'baterias.html'), 'utf8')
   assert.match(catalog, /Heliar HE60DD/)
+  assert.equal(new Set(catalog.match(/linhas\/[\w-]+\.webp/g)).size, 10)
+  assert.match(readFileSync(join(dist, 'index.html'), 'utf8'), /hero-bmw-mobile.webp/)
+  assert.match(readFileSync(join(dist, 'sobre.html'), 'utf8'), /loja\/fachada-frontal.webp/)
   const page = readFileSync(join(dist, 'produto-heliar-he60hd.html'), 'utf8')
   assert.doesNotMatch(page, /he60dd/i)
   for (const file of readdirSync(dist).filter(file => file.endsWith('.html'))) {
     const html = readFileSync(join(dist, file), 'utf8')
-    assert.doesNotMatch(html, /images\/(?:hero[^"]*|battery|garage|maintenance|service|sos)\.webp/)
-    for (const [,path] of html.matchAll(/(?:href|src|srcset)="\.\/(assets\/images\/loja\/[^"]+)"/g)) {
+    assert.doesNotMatch(html, /images\/(?:hero(?:-mobile)?|battery|garage|maintenance|service|sos)\.webp/)
+    if (file !== 'sobre.html') assert.doesNotMatch(html, /images\/loja\//)
+    for (const [,path] of html.matchAll(/(?:href|src|srcset)="\.\/(assets\/images\/(?:loja|linhas)\/[^"]+)"/g)) {
       assert.ok(existsSync(join(dist, path)), path)
     }
   }

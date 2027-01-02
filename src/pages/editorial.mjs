@@ -8,16 +8,16 @@ const sourcesCheckedLabel = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'long'
   .format(new Date(sourcesCheckedOn));
 
 const images = {
-  battery: { src: './assets/images/loja/heliar-expositor.jpg', alt: 'Expositor de baterias Heliar na loja', width: 1200, height: 1600 },
-  service: { src: './assets/images/loja/heliar-america-expositor-2.jpg', alt: 'Prateleiras de baterias América e Heliar', width: 1200, height: 1600 },
-  emergency: { src: './assets/images/loja/fachada-lateral.webp', alt: 'Entrada da Power Baterias em Samambaia Norte', width: 1200, height: 1600 },
+  battery: { src: './assets/images/linhas/heliar-preta-rotulo-verde.webp', alt: 'Bateria Heliar preta de rótulo verde', width: 768, height: 512 },
+  service: { src: './assets/images/linhas/heliar-rotulo-roxo.webp', alt: 'Bateria Heliar de rótulo roxo', width: 768, height: 512 },
+  emergency: { src: './assets/images/garage-studio.webp', alt: 'Sedã verde do Power Garage', width: 1200, height: 645 },
 };
 
 function editorialImage(key, className = '') {
   const { src, alt, width, height } = images[key];
   return `<figure class="editorial-figure editorial-figure--${key} ${className}">
     ${photo(src, alt, { width, height })}
-    <figcaption>Power Baterias · Samambaia Norte</figcaption>
+    <figcaption>Imagem ilustrativa</figcaption>
   </figure>`;
 }
 

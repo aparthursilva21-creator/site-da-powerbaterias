@@ -16,8 +16,8 @@ function optionalPhoto(filename, alt, className, eager = false) {
   return photo(`./assets/images/${filename}`, alt, { className, eager });
 }
 
-const sosImage = optionalPhoto('loja/logo-na-parede.webp', '', 'support-hero__image', true);
-const storeImage = optionalPhoto('loja/fachada-entrada.webp', 'Fachada da loja Power Baterias em Samambaia Norte', 'contact-photo');
+const sosImage = optionalPhoto('hero-bmw.webp', '', 'support-hero__image', true);
+
 
 const sos = {
   path: 'power-sos.html',
@@ -107,7 +107,6 @@ const contact = {
         <p class="kicker">Loja em Brasília, DF</p>
         <h2>Power Baterias</h2>
         <address>${escape(site.address)}<br>CEP ${escape(site.postalCode)}</address>
-        ${storeImage}
         <dl class="contact-channels">
           <div><dt>WhatsApp</dt><dd><a href="${escape(wa(contactMessage))}" target="_blank" rel="noopener noreferrer">${escape(site.phone)}</a></dd></div>
           <div><dt>Instagram</dt><dd><a href="${escape(site.instagramUrl)}" target="_blank" rel="noopener noreferrer">${escape(site.instagram)}</a></dd></div>

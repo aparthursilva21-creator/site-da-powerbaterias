@@ -158,30 +158,68 @@ if (stage && toggle && !video && stage.animate && 'IntersectionObserver' in wind
   let visible = false;
   let paused = false;
   let sequence = [];
+  const cycle = { duration: 14000, iterations: Infinity };
   function compose() {
-    sequence = [stage.querySelector('img').animate(
-      [{transform: 'scale(1)'}, {transform: 'scale(1.045)'}, {transform: 'scale(1)'}],
-      {duration: 18000, iterations: Infinity, easing: 'ease-in-out'}
-    )];
+    // Movimento rígido da câmera. O recorte móvel só altera a luz refletida.
+    const photo = stage.querySelector('img');
+    const reflection = photo.cloneNode();
+    reflection.alt = '';
+    reflection.src = photo.currentSrc || photo.src;
+    reflection.className = 'body-glint';
+    reflection.setAttribute('aria-hidden', 'true');
+    stage.querySelector('picture').after(reflection);
+    // Each track shares a clock. The end matches the first frame, including the floor.
+    const track = (element, frames) => element.animate(
+      frames.map(([offset, values]) => ({ offset, easing: 'ease-in-out', ...values })), cycle
+    );
+    const light = (element, levels) => track(element, levels.map(([time, opacity]) => [time, { opacity }]));
+    const wide = { transform: 'scale(1)' };
+    sequence = [
+      track(stage, [
+        [0, wide], [.54, { transform: 'translate(-1%, -.45%) scale(1.078)' }], [1, wide]
+      ]),
+      light(photo, [[0,.57],[.2,.94],[.35,1],[.82,1],[1,.57]]),
+      track(reflection, [
+        [0,{maskPosition:'100% 0',opacity:0}], [.12,{maskPosition:'85% 0',opacity:.28}],
+        [.53,{maskPosition:'0% 0',opacity:.22}], [.6,{maskPosition:'0% 0',opacity:0}],
+        [1,{maskPosition:'100% 0',opacity:0}]
+      ]),
+      light(stage.querySelector('.headlights'), [[0,0],[.12,0],[.18,.92],[.26,.52],[.8,.48],[1,0]]),
+      light(stage.querySelector('.wet-floor'), [[0,0],[.12,0],[.19,.82],[.28,.5],[.8,.45],[1,0]]),
+      track(stage.querySelector('.mist'), [
+        [0,{opacity:0,translate:'-7% 3%'}],[.42,{opacity:.74,translate:'0% 0%'}],
+        [1,{opacity:0,translate:'6% -4%'}]
+      ]),
+      track(stage.querySelector('.low-fog'), [
+        [0,{opacity:0,translate:'9% 0%'}],[.62,{opacity:.64,translate:'0% 0%'}],
+        [1,{opacity:0,translate:'-9% 0%'}]
+      ])
+    ];
+    return reflection;
   }
+  let overlay;
   function sync() {
     const enabled = prefersMotion.matches && !navigator.connection?.saveData;
     toggle.hidden = !enabled;
     if (!enabled) {
       sequence.forEach(track => track.cancel());
+      overlay?.remove();
       sequence = [];
       return;
     }
-    if (!sequence.length && visible) compose();
+    if (!sequence.length && visible) overlay = compose();
     for (const track of sequence) {
       if (paused || !visible || document.hidden) track.pause();
       else track.play();
     }
   }
+  stage.querySelector('img').addEventListener('load', event => {
+    if (overlay) overlay.src = event.target.currentSrc;
+  });
   toggle.addEventListener('click', () => {
     paused = !paused;
     toggle.classList.toggle('paused', paused);
-    toggle.setAttribute('aria-label', (paused ? 'Retomar' : 'Pausar') + ' animação da fachada');
+    toggle.setAttribute('aria-label', (paused ? 'Retomar' : 'Pausar') + ' animação da BMW');
     sync();
   });
   new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; sync(); }).observe(stage);
