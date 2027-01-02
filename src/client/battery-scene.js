@@ -36,8 +36,8 @@ export function setupBattery(destination, section, onPosition, onFailure) {
   scene.add(softbox);
   const materials = {
     red: new THREE.MeshStandardMaterial({ color: '#b82e1f', roughness: .42 }),
-    polymer: new THREE.MeshStandardMaterial({ color: '#161c19', roughness: .5, metalness: .06 }),
-    casing: new THREE.MeshStandardMaterial({ color: '#232b27', roughness: .47, metalness: .06 }),
+    polymer: new THREE.MeshStandardMaterial({ color: '#e9ede8', roughness: .5, metalness: .06 }),
+    casing: new THREE.MeshStandardMaterial({ color: '#bdc5c2', roughness: .47, metalness: .06 }),
     lead: new THREE.MeshStandardMaterial({ color: '#a7ada7', roughness: .43, metalness: .75 }),
     platePositive: new THREE.MeshStandardMaterial({ color: '#676658', roughness: .58, metalness: .4 }),
     plateNegative: new THREE.MeshStandardMaterial({ color: '#6b7775', roughness: .53, metalness: .38 }),
@@ -104,10 +104,12 @@ export function setupBattery(destination, section, onPosition, onFailure) {
       box(top, x, .743, z, .16, .008, .028, materials.casing);
     }
   }
+  const posts = new THREE.Group();
+  top.add(posts);
   for (const x of [-1.33, 1.33]) {
     const terminal = new THREE.Mesh(new THREE.CylinderGeometry(.085, .11, .15, 24), materials.lead);
     terminal.position.set(x, .754, .62);
-    top.add(terminal);
+    posts.add(terminal);
     box(top, x, .693, .62, .27, .05, .27, x > 0 ? materials.red : materials.polymer, .025);
     box(top, x, .692, .39, .14, .019, .027, materials.lead);
     if (x > 0) box(top, x, .693, .39, .027, .019, .14, materials.lead);
@@ -146,8 +148,8 @@ export function setupBattery(destination, section, onPosition, onFailure) {
   let aspect = 1;
   function frame(opened) {
     // Track the lid halfway so the plates and base stay in frame at any angle.
-    camera.position.y = 3.35 + .64 * opened;
-    const vertical = Math.max(1.54 + .65 * opened, 2.24 / aspect);
+    camera.position.y = 3.35 + 1.18 * opened;
+    const vertical = Math.max(1.54 + 1.08 * opened, 2.24 / aspect);
     camera.left = -vertical * aspect;
     camera.right = vertical * aspect;
     camera.top = vertical;
@@ -166,13 +168,14 @@ export function setupBattery(destination, section, onPosition, onFailure) {
     const opened = easing(position, 0, .65);
     const exposed = easing(position, .22, .86);
     const separated = easing(position, .56, 1);
-    top.position.y = 1.28 * opened;
+    top.position.y = 2.25 * opened;
+    posts.position.y = .28 * separated;
     battery.rotation.y = rotation - .16 * opened;
     frame(opened);
-    bridges.position.y = .59 * exposed;
+    bridges.position.y = 1.42 * exposed;
     materials.connection.emissiveIntensity = .65 * exposed;
     for (const { pack, layers, x, z } of cells) {
-      pack.position.set(x * (1 + separated * .16), .57 * exposed, z * (1 + separated * .34));
+      pack.position.set(x * (1 + separated * .045), 1.12 * exposed, z * (1 + separated * .1));
       layers.forEach((layer, i) => { layer.position.x = (i - 4) * (.074 + .022 * separated); });
     }
     render();
@@ -205,9 +208,48 @@ export function setupBattery(destination, section, onPosition, onFailure) {
     scrollTrigger = scrollTween.scrollTrigger;
   }
 
+  let cycle;
+  let playing = false;
+  function syncCycle() {
+    cycle?.paused(!playing || !visible || document.hidden);
+  }
+  function stopCycle() {
+    cycle?.kill();
+    cycle = null;
+    playing = false;
+  }
+  function animate(onFrame, onEnd) {
+    stopCycle();
+    const state = { angle: THREE.MathUtils.radToDeg(rotation), opening: position };
+    playing = true;
+    cycle = gsap.timeline({
+      paused: true,
+      defaults: { ease: 'sine.inOut' },
+      onUpdate() {
+        rotation = THREE.MathUtils.degToRad(state.angle);
+        setPosition(state.opening);
+        onFrame(position, Math.round(state.angle));
+      },
+      onComplete() {
+        stopCycle();
+        onEnd();
+      }
+    });
+    cycle.to(state, { angle: -36, opening: 0, duration: 2.6 })
+      .to(state, { opening: 1, duration: 3 }, 2.6)
+      .to(state, { angle: 25, duration: 5.8 }, 2.6)
+      .to(state, { opening: 0, angle: 0, duration: 3 }, 8.4);
+    syncCycle();
+  }
+  function pauseCycle(paused) {
+    playing = !paused;
+    syncCycle();
+  }
+  document.addEventListener('visibilitychange', syncCycle);
   const resizeObserver = new ResizeObserver(resize);
   const visibility = new IntersectionObserver(([entry]) => {
     visible = entry.isIntersecting;
+    syncCycle();
     render();
   });
   destination.appendChild(renderer.domElement);
@@ -218,6 +260,8 @@ export function setupBattery(destination, section, onPosition, onFailure) {
   function dispose() {
     if (disposed) return;
     disposed = true;
+    stopCycle();
+    document.removeEventListener('visibilitychange', syncCycle);
     followScroll(false);
     resizeObserver.disconnect();
     visibility.disconnect();
@@ -250,5 +294,5 @@ export function setupBattery(destination, section, onPosition, onFailure) {
     rotation = THREE.MathUtils.degToRad(degrees);
     setPosition(position);
   }
-  return { setPosition, turn, followScroll, dispose };
+  return { animate, pauseCycle, stopCycle, setPosition, turn, followScroll, dispose };
 }

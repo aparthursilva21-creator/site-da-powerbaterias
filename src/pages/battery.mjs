@@ -26,6 +26,7 @@ export function batterySection() {
         <div class="battery-controls">
           <button type="button" class="button button--secondary" data-battery-load hidden>${icon('battery')} Explorar em 3D</button>
           <div class="battery-interaction" hidden>
+            <button type="button" class="button button--secondary" data-cycle>Desmontar e remontar</button>
             <label for="battery-separation">Separação das peças</label>
             <input id="battery-separation" type="range" min="0" max="100" step="1" value="0" aria-valuetext="Montada">
             <label for="battery-rotation">Girar bateria</label>

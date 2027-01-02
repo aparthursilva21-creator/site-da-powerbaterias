@@ -46,22 +46,53 @@ if (section) {
       updateSlider(0);
       rotation.value = '0';
       rotation.setAttribute('aria-valuetext', '0 graus');
+      const cycle = controls.querySelector('[data-cycle]');
+      let mode = 'idle';
+      function resetCycle() {
+        experience.stopCycle();
+        mode = 'idle';
+        cycle.textContent = 'Desmontar e remontar';
+      }
+      function play() {
+        setScroll(false);
+        mode = 'playing';
+        cycle.textContent = 'Pausar animação';
+        experience.animate((opening, angle) => {
+          updateSlider(opening);
+          rotation.value = angle;
+          rotation.setAttribute('aria-valuetext', angle + ' graus');
+        }, () => {
+          mode = 'idle';
+          cycle.textContent = 'Repetir animação';
+        });
+      }
+      resetCycle();
+      cycle.addEventListener('click', () => {
+        if (mode === 'idle') return play();
+        const paused = mode === 'playing';
+        mode = paused ? 'paused' : 'playing';
+        experience.pauseCycle(paused);
+        cycle.textContent = paused ? 'Continuar animação' : 'Pausar animação';
+      }, { signal: signal.signal });
+      if (!motion.matches) play();
       rotation.addEventListener('input', () => {
+        resetCycle();
         experience.turn(Number(rotation.value));
         rotation.setAttribute('aria-valuetext', rotation.value + ' graus');
       }, { signal: signal.signal });
-      slider.focus({ preventScroll: true });
+      cycle.focus({ preventScroll: true });
 
-      scroll.addEventListener('click', () => setScroll(scroll.getAttribute('aria-pressed') !== 'true'), { signal: signal.signal });
+      scroll.addEventListener('click', () => { resetCycle(); setScroll(scroll.getAttribute('aria-pressed') !== 'true'); }, { signal: signal.signal });
       slider.addEventListener('input', () => {
         setScroll(false);
+        resetCycle();
         const value = Number(slider.value) / 100;
         updateSlider(value);
         experience.setPosition(value);
       }, { signal: signal.signal });
       motion.addEventListener('change', () => {
         scroll.hidden = motion.matches;
-        if (motion.matches) setScroll(false);
+        if (motion.matches) { resetCycle(); setScroll(false); }
       }, { signal: signal.signal });
       destination.addEventListener('battery-webgl-lost', () => signal.abort(), { once: true });
       window.addEventListener('pagehide', event => {
