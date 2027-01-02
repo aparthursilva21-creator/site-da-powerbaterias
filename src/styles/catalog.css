@@ -470,7 +470,7 @@
 .lines-list a:focus-visible{outline-offset:-2px}
 .lines-list img{width:100%;aspect-ratio:1.5;object-fit:contain;background:#242424;border-radius:9px;margin-bottom:.4rem}
 .lines-list a:hover strong{color:var(--green)}
-.lines-list span,.studio-lines p{font-size:.88rem;color:#c0c3bf}
+.studio-lines p{font-size:.88rem;color:#c0c3bf}
 .studio-lines p{margin-top:.65rem}
 @media(max-width:980px){.lines-list{grid-auto-columns:30%}}
 @media(max-width:600px){.lines-list{grid-auto-columns:65%}.lines-controls{gap:.35rem}}

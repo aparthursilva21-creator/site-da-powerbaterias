@@ -107,14 +107,13 @@ const catalogPage = {
           ['heliar-preta-rotulo-verde','Heliar','Rótulo verde'],
           ['heliar-rotulo-roxo','Heliar','Rótulo roxo'],
           ['america-rotulo-laranja','América','Rótulo laranja'],
-          ['america-rotulo-cinza','América','Rótulo cinza'],
           ['cral-prime-azul','Cral Prime','Tampa azul'],
           ['cral-faixa-amarela','Cral','Faixa amarela'],
           ['cral-preta-faixa-azul','Cral','Faixa azul'],
           ['bianchini','Bianchini','Rótulo azul']
-        ].map(([file,name,detail]) => `<a href="./assets/images/linhas/${file}.webp">
+        ].map(([file,name,detail]) => `<a aria-label="${name} — ${detail}" href="./assets/images/linhas/${file}.webp">
           <img src="./assets/images/linhas/${file}.webp" alt="" loading="lazy" decoding="async">
-          <strong>${name}</strong><span>${detail}</span>
+          <strong>${name}</strong>
         </a>`).join('')}
       </div>
       <p class="muted">Imagens ilustrativas. Confira as especificações nas fichas e consulte a disponibilidade com a equipe.</p>

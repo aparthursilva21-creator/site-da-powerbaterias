@@ -161,10 +161,11 @@ test('links públicos de consulta usam o WhatsApp da empresa e não carregam seu
   }
 })
 
-test('catálogo usa dez imagens de estúdio e diferencia HE60DD de HE60HD', () => {
+test('catálogo usa nove imagens de estúdio e diferencia HE60DD de HE60HD', () => {
   const catalog = readFileSync(join(dist, 'baterias.html'), 'utf8')
   assert.match(catalog, /Heliar HE60DD/)
-  assert.equal(new Set(catalog.match(/linhas\/[\w-]+\.webp/g)).size, 10)
+  assert.equal(new Set(catalog.match(/linhas\/[\w-]+\.webp/g)).size, 9)
+  assert.doesNotMatch(catalog, /america-rotulo-cinza|<\/strong><span>/)
   assert.match(readFileSync(join(dist, 'index.html'), 'utf8'), /hero-bmw-mobile.webp/)
   assert.match(readFileSync(join(dist, 'sobre.html'), 'utf8'), /loja\/fachada-frontal.webp/)
   const page = readFileSync(join(dist, 'produto-heliar-he60hd.html'), 'utf8')
