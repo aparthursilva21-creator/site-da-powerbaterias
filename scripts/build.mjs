@@ -57,7 +57,7 @@ function header(page) {
   ] : nav;
   const contact = isHome
     ? action(wa(), 'WhatsApp', { variant: 'home-contact', external: true, icon: 'whatsapp' })
-    : `<a class="button header-sos" href="./power-sos.html"${page.path === 'power-sos.html' ? ' aria-current="page"' : ''}>${icon('bolt')} Power SOS</a>`;
+    : `<a class="button header-sos" href="./power-sos.html"${page.path === 'power-sos.html' ? ' aria-current="page"' : ''}>${icon('headset')} Power SOS</a>`;
   const menuLinks = links(items, active);
   const mobileContact = isHome ? '' : `<a href="${escape(wa(page.message))}" target="_blank" rel="noopener noreferrer">WhatsApp</a>`;
   return `<header class="site-header"><div class="wrap header-row">

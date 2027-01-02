@@ -126,17 +126,17 @@ test('o download comprimido preserva a geometria e as peças independentes do GL
   }
 })
 
-test('o aro da plataforma gira sem alterar o piso, com luz regulável', async () => {
+test('piso contínuo com reflexo de faróis independente da iluminação', async () => {
   const { Scene } = await import('three')
-  const { buildTurntable } = await import('../src/client/showroom.js')
+  const { buildFloor } = await import('../src/client/showroom.js')
   const scene = new Scene()
-  const table = buildTurntable(scene, 0, 3)
-  const led = table.collar.children[0]
-  table.illuminate(0)
-  assert.equal(led.material.color.g, 0)
-  table.illuminate(1)
-  assert.ok(led.material.color.g > 0)
-  table.collar.rotation.y = 1
-  assert.equal(table.collar.parent.rotation.y, 0)
-  assert.ok(led.isMesh && led.geometry.attributes.position.count > 3)
+  const floor = buildFloor(scene, -.005)
+  assert.equal(scene.children.length, 1)
+  const surface = scene.children[0]
+  assert.equal(surface.geometry.type, 'PlaneGeometry')
+  assert.equal(surface.position.y, -.005)
+  assert.ok(surface.material.transparent && !surface.material.depthWrite)
+  floor.light.value = .5
+  assert.equal(surface.material.uniforms.light.value, .5)
+  assert.equal(surface.material.uniforms.beam.value, 0)
 })

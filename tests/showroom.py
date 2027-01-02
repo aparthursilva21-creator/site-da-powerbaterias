@@ -58,6 +58,8 @@ with sync_playwright() as pw:
         samples, heap = page.evaluate('[samples,performance.memory.usedJSHeapSize]')
         assert len(samples) >= 6, errors
         print(width, 'frames including pause', len(samples), 'heap MiB', round(heap/1048576,1))
+        page.click('[data-explore]')
+        state('MANUAL_INSPECT')
         spin.click()
         state('REVEAL')
         count = page.evaluate('samples.length')

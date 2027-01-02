@@ -1,61 +1,50 @@
 import * as THREE from 'three';
-
-// The fixed plinth, the segmented collar and the car have separate transforms.
-export function buildTurntable(scene, height, radius) {
-  const base = new THREE.Group();
-  base.position.y = height;
-  scene.add(base);
-  const collar = new THREE.Group();
-  base.add(collar);
-  const metal = new THREE.MeshStandardMaterial({ color: 0x161a1e, metalness: .8, roughness: .28 });
-  const lip = new THREE.MeshStandardMaterial({ color: 0x566167, metalness: .95, roughness: .22 });
-  const deck = new THREE.MeshPhysicalMaterial({ color: 0x141919, metalness: .55, roughness: .37, specularIntensity: .28 });
-  const neon = new THREE.MeshBasicMaterial({ color: 0x429f69, toneMapped: false });
-  const green = neon.color.clone();
-  function add(parent, geometry, material, y) {
-    const mesh = new THREE.Mesh(geometry, material);
-    mesh.position.y = y;
-    parent.add(mesh);
-    return mesh;
-  }
-  function drum(r, depth, top, material) {
-    return add(base, new THREE.CylinderGeometry(r,r,depth,128), material, top - depth / 2);
-  }
-  drum(radius, .082, -.029, metal);
-  drum(radius * .985, .009, -.024, lip);
-  drum(radius * .98, .03, 0, deck).receiveShadow = true;
-  drum(radius * 1.01, .018, -.094, lip);
-  const line = add(base, new THREE.RingGeometry(radius * .95, radius * .957,128),neon,.001);
-  line.rotation.x = -Math.PI / 2;
-  const segment = new THREE.CylinderGeometry(radius+.004,radius+.004,.016,24,1,true,0,.55);
-  for (let i=0; i<8; i++) add(collar,segment,neon,-.068).rotation.y = i * Math.PI/4;
-
-  // Only light reflected by the circular base reaches the page. Attenuate
-  // the spill at grazing angles and when zooming beyond the viewport.
-  const glow = new THREE.ShaderMaterial({
-    uniforms: { power: { value: 0 } },
-    vertexShader: `varying vec2 p; varying vec4 clip;
+// Analytic reflections on brushed concrete. The two soft light footprints
+// are anchored to the front lamps in world space, without a second scene pass.
+export function buildFloor(scene, height) {
+  const uniforms = { light: {value: 0}, beam: {value: 0} };
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(26,26), new THREE.ShaderMaterial({
+    uniforms, transparent:true, depthWrite:false,
+    vertexShader: `
+      varying vec3 world;
+      varying vec4 clip;
       void main(){
-        p=uv-.5;
-        clip=projectionMatrix*modelViewMatrix*vec4(position,1.);
+        world=(modelMatrix*vec4(position,1.)).xyz;
+        clip=projectionMatrix*viewMatrix*vec4(world,1.);
         gl_Position=clip;
       }`,
-    fragmentShader: `varying vec2 p; varying vec4 clip; uniform float power;
+    fragmentShader: `
+      varying vec3 world;
+      varying vec4 clip;
+      uniform float light,beam;
+      float noise(vec2 p){
+        vec3 v=fract(vec3(p.xyx)*.1031);
+        v+=dot(v,v.yzx+33.33);
+        return fract((v.x+v.y)*v.z);
+      }
+      float lamp(vec2 pos,vec2 eye){
+        vec2 axis=normalize(eye-pos);
+        vec2 delta=world.xz-pos;
+        float u=clamp(dot(delta,axis),0.,20.);
+        float v=dot(delta,vec2(-axis.y,axis.x));
+        return smoothstep(.05,.55,u)*exp(-u*.64-v*v*23.)*smoothstep(-.1,.7,axis.y);
+      }
       void main(){
-        vec2 edge=abs(clip.xy/clip.w);
-        float fade=1.-smoothstep(.84,.99,max(edge.x,edge.y));
-        float d=abs(length(p)-.38);
-        float light=exp(-d*42.)*(1.-smoothstep(.07,.115,d));
-        gl_FragColor=vec4(.05,.47,.22,power*light*fade*.38);
-      }`,
-    transparent:true, depthWrite:false
-  });
-  const spill = add(base,new THREE.CircleGeometry(radius/.76,128),glow,-.110);
-  spill.rotation.x = -Math.PI/2;
-  return { collar, illuminate(value) {
-    neon.color.copy(green).multiplyScalar(value);
-    glow.uniforms.power.value = value;
-  }};
+        vec2 p=world.xz;
+        vec2 edges=abs(clip.xy/clip.w);
+        float fade=(1.-smoothstep(.62,.998,length(edges*vec2(.87,.76))))
+          *(1.-smoothstep(.85,.995,max(edges.x,edges.y)))*(1.-smoothstep(2.4,6.,length(p)));
+        float grain=.65+.20*noise(floor(p*130.))+.28*noise(floor(p*vec2(14.,165.)));
+        float shine=lamp(vec2(.71,2.18),cameraPosition.xz)+lamp(vec2(-.71,2.18),cameraPosition.xz);
+        vec3 c=vec3(.155,.169,.16)*light+vec3(.53,.55,.53)*shine*beam;
+        gl_FragColor=vec4(c*grain,fade*.78);
+      }`
+  }));
+  floor.rotation.x=-Math.PI/2;
+  floor.position.y=height;
+  floor.renderOrder=-1;
+  scene.add(floor);
+  return uniforms;
 }
 
 // Split the download from parsing so the loading state covers GPU preparation too.
@@ -91,7 +80,7 @@ export function studioRig() {
   };
   for (const sign of [-1, 1]) {
     panel([sign*4, 2.5, 0], [10,.26], 0xe6efff, 5);
-    panel([sign*4, .55, 0], [9,.09], 0xcce8f7, 1.4);
+    panel([sign*4, .55, 0], [9,.12], 0xe0fff4, 4.1);
     panel([sign*3, 1, -4], [.18,4], 0xb3ffd1, 1.95);
   }
   panel([0, 3, -4], [9,.32], 0xf2f6ff, 6);
@@ -100,7 +89,7 @@ export function studioRig() {
   panel([0,-1.3,5],[9,1.7],0xc6c9d0,.74);
   for (const side of [-1,1]) {
     panel([side*5,-.9,0],[10,1.05],0x9ca3ab,1.08);
-    panel([side*4,.09,0],[10,.14],0xe2f3ff,1.65);
+    panel([side*4,.09,0],[10,.2],0xe2f3ff,2.45);
   }
   return rig;
 }

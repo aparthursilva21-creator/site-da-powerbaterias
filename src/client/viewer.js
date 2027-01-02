@@ -2,11 +2,11 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import gsap from 'gsap';
-import { buildTurntable, loadSedan, studioRig, detailFront } from './showroom.js';
-import { playback, reveal } from './garage-director.js';
+import { buildFloor, loadSedan, studioRig, detailFront } from './showroom.js';
+import { duration, playback, reveal } from './garage-director.js';
 import { buildHarness, buildEngineBay, buildBattery, updateBayClip } from './garage-engine-bay.js';
 
-const heading = new THREE.Vector3(1.18, .137, 1.06).normalize();
+const heading = new THREE.Vector3(.99, .112, 1.21).normalize();
 const orbitInstructions = 'Arraste para girar ou use a pinça para aproximar. Com teclado, use as setas e as teclas + e −.';
 
 function disposeObject(root) {
@@ -114,7 +114,6 @@ export async function mountViewer(viewer) {
   const reset = viewer.querySelector('[data-viewer-reset]');
   const hoodButton = viewer.querySelector('[data-viewer-hood]');
   const installButton = viewer.querySelector('[data-viewer-install]');
-  const credit = viewer.querySelector('[data-viewer-credit]');
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
   const spin = viewer.querySelector('[data-spin]');
   const compact = matchMedia('(max-width: 768px)').matches || navigator.hardwareConcurrency <= 4;
@@ -193,8 +192,8 @@ export async function mountViewer(viewer) {
     }
     const hoodBase = hood?.rotation.x ?? 0;
     const paint = new THREE.MeshPhysicalMaterial({
-      color: 0x006941, metalness: .69, roughness: .285,
-      clearcoat: .79, clearcoatRoughness: .175, specularIntensity: .65
+      color: 0x005d24, metalness: .69, roughness: .245,
+      clearcoat: .79, clearcoatRoughness: .115, specularIntensity: .65
     });
 
     const lamps = new Set();
@@ -211,7 +210,7 @@ export async function mountViewer(viewer) {
         material.depthWrite = false;
       }
       if (material.name.startsWith('Alloy') || material.name === 'Forged') {
-        material.color.set(0x22252a);
+        material.color.set(0x34383b);
         material.metalness = .84;
         material.roughness = .26;
       }
@@ -270,18 +269,17 @@ export async function mountViewer(viewer) {
     controls.minDistance = extent * .65;
     controls.maxDistance = extent * 4;
     controls.rotateSpeed = .68;
-    // The base supports the tyre footprint, leaving the bumper overhang visible.
-    const radius = 2.33;
-    const table = buildTurntable(scene, bounds.min.y - .002, radius);
+    const floor = buildFloor(scene, bounds.min.y - .005);
     function illuminate(amount, beam = amount) {
-      table.illuminate(amount);
+      floor.light.value = amount;
+      floor.beam.value = beam;
       lightProjectors(beam);
       lighting.rim.intensity = .48 * amount;
       lighting.key.intensity = .26 + 1.38 * amount;
       scene.environmentIntensity = .15 + .49 * amount;
       for (const lamp of lamps) lamp.emissiveIntensity = 2.4 * beam;
     }
-    const defaultTarget = new THREE.Vector3(center.x, bounds.min.y + size.y * .452, center.z);
+    const defaultTarget = new THREE.Vector3(center.x - .23, bounds.min.y + size.y * .425, center.z + .19);
     const openTarget = new THREE.Vector3(0, .72, .28);
     const installTarget = new THREE.Vector3(.36, .66, 1.69);
     const bayDirection = new THREE.Vector3(.24, .81, .7).normalize();
@@ -290,9 +288,10 @@ export async function mountViewer(viewer) {
     const installPose = () => installTarget.clone().addScaledVector(bayDirection, 2.35 * Math.max(1, 1.15 / camera.aspect));
     const defaultPose = () => {
       const shortFov = Math.atan(Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * Math.min(1.92, camera.aspect));
-      return defaultTarget.clone().addScaledVector(heading, 2.71 / Math.sin(shortFov));
+      return defaultTarget.clone().addScaledVector(heading, 2.16 / Math.sin(shortFov));
     };
     const clock = playback();
+    viewer.querySelector('[data-explore]').setAttribute('aria-expanded','false');
     const skip = viewer.querySelector('[data-skip-reveal]');
     const axis = new THREE.Vector3(0,1,0);
     const reduced = () => motion.matches || navigator.connection?.saveData;
@@ -394,10 +393,10 @@ export async function mountViewer(viewer) {
     }
     skip.addEventListener('click', () => {
       if (!opening) return;
-      elapsed = 7;
+      elapsed = duration;
       present();
       render();
-      spin.focus({preventScroll:true});
+      viewer.querySelector('[data-explore]').focus({preventScroll:true});
     }, options);
     spin.addEventListener('click', () => {
       if (animation || opening) clock.pause(!clock.paused);
@@ -546,10 +545,35 @@ export async function mountViewer(viewer) {
     viewer.addEventListener('garage:consult', () => {
       if (hood) showScene(true, false, null);
     }, options);
+    const explore = viewer.querySelector('[data-explore]');
+    explore.addEventListener('click', () => {
+      const expanded = explore.getAttribute('aria-expanded') !== 'true';
+      explore.setAttribute('aria-expanded', String(expanded));
+      if (expanded) {
+        cancel();
+        canvas.focus({preventScroll:true});
+        render();
+      } else showScene(false, false, explore);
+    }, options);
     reset.addEventListener('click', () => showScene(false, false, reset), options);
     hoodButton.addEventListener('click', () => showScene(!open), options);
     installButton.addEventListener('click', () => showScene(true, !installed, installButton), options);
-    controls.addEventListener('change', render);
+    // Ease back as the long side swings towards the edge of the lens.
+    // Scale by the change in angle only, preserving deliberate pinch zoom.
+    const viewAxis = new THREE.Vector3();
+    let framing = 1;
+    controls.addEventListener('change', () => {
+      viewAxis.subVectors(camera.position, controls.target);
+      const radius = viewAxis.length();
+      const turn = 1 - viewAxis.normalize().dot(heading);
+      const next = 1 + .38 * THREE.MathUtils.smoothstep(turn, 0, .30);
+      if (!open && clock.state === 'MANUAL_INSPECT' && framing !== next) {
+        const distance = THREE.MathUtils.clamp(radius * next / framing, controls.minDistance, controls.maxDistance);
+        camera.position.copy(controls.target).addScaledVector(viewAxis, distance);
+      }
+      framing = next;
+      render();
+    });
     // A roda de um mouse comum continua rolando a página sobre a cena.
     canvas.addEventListener('wheel', event => {
       if (!event.ctrlKey) event.stopImmediatePropagation();
@@ -589,7 +613,6 @@ export async function mountViewer(viewer) {
       viewer.dataset.state = 'CONTEXT_LOST';
       start.textContent = 'Reativar 3D';
       start.hidden = false;
-      credit.hidden = true;
       status.textContent = 'A visualização 3D foi interrompida. A consulta técnica continua disponível.';
       start.focus({ preventScroll: true });
     }, options);
@@ -607,7 +630,7 @@ export async function mountViewer(viewer) {
     };
     function preference() {
       if (reduced()) {
-        if (opening) { elapsed=7; present(); }
+        if (opening) { elapsed=duration; present(); }
         animation?.progress(1);
         render();
       }
@@ -632,7 +655,6 @@ export async function mountViewer(viewer) {
     poster.hidden = true;
     start.hidden = true;
     buttons.hidden = false;
-    credit.hidden = !hood;
     hoodButton.hidden = !hood;
     hoodButton.setAttribute('aria-expanded', 'false');
     installButton.hidden = !hood;
@@ -653,7 +675,6 @@ export async function mountViewer(viewer) {
     buttons.hidden = true;
     poster.hidden = !poster.naturalWidth;
     start.hidden = false;
-    credit.hidden = true;
     throw error;
   }
 }

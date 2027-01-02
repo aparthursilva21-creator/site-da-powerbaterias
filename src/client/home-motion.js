@@ -2,14 +2,15 @@ import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 
 gsap.registerPlugin(ScrollTrigger);
-const motion = gsap.matchMedia();
-motion.add('(prefers-reduced-motion: no-preference)', () => {
+gsap.matchMedia().add('(prefers-reduced-motion: no-preference)', () => {
   for (const item of document.querySelectorAll('[data-reveal]')) {
-    gsap.from(item, {
-      y: 14,
-      duration: .65,
-      ease: 'power2.out',
-      scrollTrigger: { trigger: item, start: 'top 88%', once: true }
+    const timeline = gsap.timeline({
+      defaults: {ease: 'power3.out', duration: .68},
+      scrollTrigger: {trigger: item, start: 'top 90%', once: true}
+    });
+    timeline.from(item.children, {
+      y: innerWidth < 700 ? 9 : 18, opacity: .68,
+      stagger: .075, clearProps: 'transform,opacity'
     });
   }
 });

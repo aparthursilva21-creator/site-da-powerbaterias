@@ -21,6 +21,7 @@ export function photo(src, alt, { className = '', width, height, sizes, srcset, 
 }
 
 const icons = {
+  headset: '<path d="M3 15v-3a9 9 0 0 1 18 0v5a4 4 0 0 1-4 4h-5M3 11h4v7H5a2 2 0 0 1-2-2zm18 0h-4v7h3"/>',
   bolt: '<path d="m13 2-9 12h7l-1 8 10-12h-7l1-8Z"/>',
   pin: '<path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/>',
   battery: '<rect x="3" y="7" width="17" height="11" rx="2"/><path d="M21 11h1v3h-1M6 12.5h4m4 0h3m-1.5-1.5v3"/>',

@@ -1,5 +1,5 @@
 // Seconds of visible playback. Both the renderer and tests sample this clock.
-export const duration = 7;
+export const duration = 5;
 function smooth(t, start, end) {
   const x = Math.max(0, Math.min(1, (t-start)/(end-start)));
   return x*x*x*(10+x*(6*x-15));
@@ -7,11 +7,11 @@ function smooth(t, start, end) {
 
 export function reveal(t) {
   return {
-    light: .18 + .82 * smooth(t, 0, 2.45),
-    lamps: smooth(t, .8, 1.8),
-    distance: 1 + .095 * (1-smooth(t, 1.35, 4.65)),
-    arc: .245 * (smooth(t, 2.75, duration)-1),
-    rise: .085 * (1-smooth(t, 1, 6.5)),
+    light: .18 + .82 * smooth(t, 0, 1.6),
+    lamps: smooth(t, 1, 2),
+    distance: 1 + .095 * (1-smooth(t, 1.8, 4.7)),
+    arc: .245 * (smooth(t, 2, duration)-1),
+    rise: .085 * (1-smooth(t, 1, 4.8)),
     done: t >= duration
   };
 }

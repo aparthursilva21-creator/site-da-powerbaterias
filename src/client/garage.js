@@ -210,6 +210,7 @@ async function initConsultation() {
 
   const update = changed => {
     const selection = updateDependentFields(form, vehicles, changed);
+    form.elements.product.parentElement.hidden = !selection.year && !form.elements.product.value;
     const noTypeData = selection.type && !vehicles.some(vehicle => vehicle.type === selection.type);
     submit.disabled = !selection.type || (!noTypeData && [...form.elements].some(control => control.required && !control.disabled && !control.value));
     status.textContent = noTypeData ? 'A base ainda não inclui veículos desse tipo.' : '';

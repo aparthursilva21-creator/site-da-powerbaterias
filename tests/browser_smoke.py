@@ -535,7 +535,11 @@ def test_garage(context, page, base):
     start = page.locator("[data-viewer-start]")
     if page.evaluate("() => Boolean(document.createElement('canvas').getContext('webgl2'))"):
         start.click()
-        expect(page.locator("[data-viewer-reset]")).to_be_visible(timeout=20000)
+        explore = page.locator("[data-explore]")
+        expect(explore).to_be_visible(timeout=60000)
+        explore.click()
+        expect(explore).to_have_attribute("aria-expanded","true")
+        expect(page.locator("[data-viewer-reset]")).to_be_visible()
         hood = page.locator("[data-viewer-hood]")
         if hood.is_visible():
             hood.click()

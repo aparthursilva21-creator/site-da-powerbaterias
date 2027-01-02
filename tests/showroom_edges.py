@@ -30,12 +30,14 @@ with sync_playwright() as pw:
         page.click('[data-viewer-start]')
         canvas = page.locator('.garage-viewer-canvas')
         canvas.wait_for(timeout=60000)
+        # Isolate the WebGL layer from the page's intentional studio gradient.
+        page.screenshot(path=output / f'page-{width}.png')
+        page.add_style_tag(content=".garage-grid:before {display:none!important}")
         check_frame(canvas, width)
         print(width, 'bordas pretas OK')
-        page.screenshot(path=output / f'page-{width}.png')
         assert canvas.evaluate('c=>c.getContext("webgl2").getContextAttributes().alpha')
         # Page screenshot includes a pixel beyond each boundary. Compare only
-        # empty outer corners, excluding controls and the projected plinth.
+        # empty outer corners, excluding the controls.
         page.evaluate("document.body.style.backgroundColor='rgb(169, 42, 133)'")
         box = canvas.bounding_box()
         path = output / f'alpha-{width}.png'
@@ -45,6 +47,8 @@ with sync_playwright() as pw:
             r,b = x+round(box['width']), y+round(box['height'])
             for u,v in [(x,y),(x,b),(r,y),(r,b)]:
                 for dx,dy in [(-2,-2),(2,2),(-2,2),(2,-2)]:
+                    if not 0 <= u+dx < image.width:
+                        continue
                     pixel = image.getpixel((u+dx,v+dy))
                     assert max(abs(a-b) for a,b in zip(pixel,(169,42,133))) <= 3, (path,u,v,pixel)
         page.evaluate("document.body.style.backgroundColor=''")
@@ -55,7 +59,7 @@ with sync_playwright() as pw:
                 x = box['x'] + box['width']/2
                 y = box['y'] + box['height']/2
                 # OrbitControls normalizes pointer deltas by the canvas height.
-                delta = (math.atan2(1.18, 1.06) - theta) * box['height'] / (2*math.pi*.68)
+                delta = (math.atan2(.99, 1.21) - theta) * box['height'] / (2*math.pi*.68)
                 page.mouse.move(x, y)
                 page.mouse.down()
                 page.mouse.move(x + delta, y)
