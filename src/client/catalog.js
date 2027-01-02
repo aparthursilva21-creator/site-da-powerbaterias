@@ -57,6 +57,7 @@ function setupCatalog() {
 
   const readAddress = () => {
     const params = new URLSearchParams(window.location.search);
+    if (Object.values(queryKeys).some(key => params.has(key))) form.closest("details").open = true;
     for (const field of fields) {
       const value = params.get(queryKeys[field.name]) || '';
       if (field.tagName === 'SELECT') {
@@ -125,29 +126,4 @@ function setupProductImages() {
 if (typeof document !== 'undefined') {
   setupCatalog();
   setupProductImages();
-}
-
-if (typeof document !== 'undefined') {
-  const strip = document.querySelector('.lines-list');
-  if (strip) {
-    const controls = document.querySelector('.lines-controls');
-    const [previous, next] = controls.querySelectorAll('button');
-    function sync() {
-      previous.disabled = strip.scrollLeft <= 1;
-      next.disabled = strip.scrollLeft + strip.clientWidth >= strip.scrollWidth - 1;
-    }
-    controls.hidden = false;
-    for (const [button, direction] of [[previous, -1], [next, 1]]) {
-      button.addEventListener('click', () => {
-        const step = strip.children[1].offsetLeft - strip.children[0].offsetLeft;
-        strip.scrollBy({
-          left: direction * step * Math.max(1, Math.floor((strip.clientWidth + 1) / step)),
-          behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth'
-        });
-      });
-    }
-    strip.addEventListener('scroll', sync, { passive: true });
-    window.addEventListener('resize', sync);
-    sync();
-  }
 }

@@ -123,7 +123,7 @@ def test_without_javascript(browser, base, offline):
     page.goto(urljoin(base, "power-garage.html"))
     expect(page.locator("[data-viewer-poster]")).to_be_visible()
     page.goto(urljoin(base, "baterias.html"))
-    expect(page.locator("[data-catalog-product]").first).to_be_visible()
+    expect(page.locator(".brand-grid .catalog-item").first).to_be_visible()
     context.close()
 
 
@@ -482,6 +482,7 @@ def test_battery_education(page, base):
 
 def test_catalog(page, base):
     page.goto(urljoin(base, "baterias.html"))
+    page.locator("[data-technical] summary").click()
     search = page.locator("#catalog-search")
     search.fill("Moura mf60ad")
     expect(page.locator("[data-catalog-product]:visible")).to_have_count(1)

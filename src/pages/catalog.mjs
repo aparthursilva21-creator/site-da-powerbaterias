@@ -51,18 +51,11 @@ const productMedia = (product, expanded = false) => {
   return `<div class="catalog-media catalog-media--${mediaStyle}" data-product-media>${features}${fallback}</div>`;
 };
 
-const brandPhotos = { Heliar: 'heliar-he60dd', Moura: 'moura-efb-detalhe' };
-
-function productCard(product, byBrand = false) {
-  const photo = byBrand && brandPhotos[product.brand];
-  const media = photo ? { ...product, images: [{
-    src: `./assets/images/linhas/${photo}.webp`,
-    alt: `Imagem ilustrativa da marca ${product.brand}`,
-  }] } : product;
+function productCard(product) {
   return `<article class="catalog-item" data-catalog-product data-brand="${escape(product.brand)}" data-model="${escape(product.model)}" data-category="${escape(product.categories.join(' '))}" data-capacity="${escape(product.capacityAh)}" data-technology="${escape(product.technology || '')}">
-    ${productMedia(media)}
+    ${productMedia(product)}
     <div class="catalog-item-body">
-      <h3>${escape(byBrand ? product.brand : productName(product))}</h3>
+      <h3>${escape(productName(product))}</h3>
       <p class="catalog-item-specs">${escape(product.capacityAh)} Ah${product.cca ? ` <span aria-hidden="true">·</span> CCA ${escape(productCCA(product))}` : ''}</p>
       <div class="catalog-item-actions">
         <a class="catalog-details-link" href="./${productPath(product)}" aria-label="Ver detalhes de ${escape(productName(product))}">Ver detalhes</a>
@@ -89,45 +82,48 @@ const categoryOptions = Object.entries(categories).filter(([key]) => products.so
 const technologies = Object.keys(technologyDescriptions)
   .filter(value => products.some(product => product.technology === value))
   .map(value => [value, value]);
-const catalogIntroText = 'Encontre referências Heliar e Moura por código, capacidade e tecnologia. Confirme a aplicação e a disponibilidade com nossa equipe em Samambaia Norte.';
+const catalogIntroText = 'Escolha uma bateria e consulte a compatibilidade e a disponibilidade pelo WhatsApp.';
 
 const catalogPage = {
   path: 'baterias.html',
-  title: 'Catálogo de baterias Heliar e Moura',
-  description: 'Consulte baterias Heliar e Moura, compare capacidades e tecnologias e solicite orientação para seu veículo com a Power Baterias em Brasília.',
+  title: 'Catálogo de baterias',
+  description: 'Baterias Heliar, Moura, Cral, América e Bianchini. Consulte a Power Baterias em Samambaia Norte, Brasília.',
   styles: ['catalog'],
   scripts: ['catalog'],
   message: catalogMessage,
   body: `${intro('Catálogo Power Baterias', 'Baterias', catalogIntroText)}
-    <section class="wrap studio-lines" id="fotos" aria-labelledby="lines-title">
-      <div class="lines-heading">
-        <h2 id="lines-title">Conheça as linhas</h2>
-        <div class="lines-controls" hidden>
-          <button type="button" aria-label="Baterias anteriores" aria-controls="lines-list" disabled>‹</button>
-          <button type="button" aria-label="Próximas baterias" aria-controls="lines-list">›</button>
-        </div>
-      </div>
-      <div class="lines-list" id="lines-list">
+    <section class="wrap studio-lines" id="fotos" aria-labelledby="catalog-title">
+      <h2 id="catalog-title">Todas as baterias</h2>
+      <div class="catalog-list brand-grid">
         ${[
           ['heliar-he60dd','Heliar','Caixa branca'],
           ['moura-efb-detalhe','Moura','Detalhe da embalagem'],
-          ['heliar-preta-rotulo-verde','Heliar','Rótulo verde'],
-          ['heliar-rotulo-roxo','Heliar','Rótulo roxo'],
-          ['america-rotulo-laranja','América','Rótulo laranja'],
           ['cral-prime-azul','Cral','Tampa azul'],
+          ['america-rotulo-laranja','América','Rótulo laranja'],
+          ['bianchini','Bianchini','Rótulo azul'],
+          ['heliar-preta-rotulo-verde','Heliar','Rótulo verde'],
           ['cral-faixa-amarela','Cral','Faixa amarela'],
-          ['cral-preta-faixa-azul','Cral','Faixa azul'],
-          ['bianchini','Bianchini','Rótulo azul']
-        ].map(([file,name,detail]) => `<a aria-label="${name} — ${detail}" href="./assets/images/linhas/${file}.webp">
-          <img src="./assets/images/linhas/${file}.webp" alt="" loading="lazy" decoding="async">
-          <strong>${name}</strong>
-        </a>`).join('')}
+          ['heliar-rotulo-roxo','Heliar','Rótulo roxo'],
+          ['cral-preta-faixa-azul','Cral','Faixa azul']
+        ].map(([file,name,detail]) => `<article class="catalog-item">
+          <a aria-label="Ampliar foto: ${name} — ${detail}" href="./assets/images/linhas/${file}.webp">
+            <img src="./assets/images/linhas/${file}.webp" alt="" loading="lazy" decoding="async">
+          </a>
+          <div class="catalog-item-body">
+            <h3>${name}</h3>
+            <div class="catalog-item-actions">
+              <a class="catalog-details-link" href="./assets/images/linhas/${file}.webp">Ver foto</a>
+              <a class="catalog-quote-link" href="${escape(wa(`Olá! Gostaria de consultar a bateria ${name} (${detail.toLowerCase()}) para meu veículo.`))}" target="_blank" rel="noopener noreferrer">WhatsApp</a>
+            </div>
+          </div>
+        </article>`).join('')}
       </div>
-      <p class="muted">Imagens ilustrativas. Confira as especificações nas fichas e consulte a disponibilidade com a equipe.</p>
     </section>
-    <section class="wrap section catalog-section" aria-labelledby="catalog-title">
+    <section class="wrap section catalog-section" aria-label="Consulta técnica">
+      <details data-technical>
+      <summary>Consultar fichas técnicas de Heliar e Moura</summary>
       <div class="catalog-heading">
-        <div><h2 id="catalog-title">Encontre um modelo</h2><p class="muted">Busque pelo código ou use os filtros. As fotos representam a marca e podem diferir do modelo.</p></div>
+        <p class="muted">Busque pelo código ou use os filtros.</p>
         ${action('./power-garage.html', 'Consultar meu veículo', { variant: 'secondary' })}
       </div>
       <form class="catalog-filters" data-catalog-filters hidden novalidate>
@@ -144,14 +140,15 @@ const catalogPage = {
         </div>
       </form>
       <noscript><p class="catalog-empty">A lista de modelos está disponível abaixo. Ative o JavaScript para usar a pesquisa e os filtros.</p></noscript>
-      <div class="catalog-list" data-catalog-list>
-        ${products.map(product => productCard(product, true)).join('')}
+      <div class="technical-links" data-catalog-list>
+        ${products.map(product => `<span data-catalog-product data-brand="${escape(product.brand)}" data-model="${escape(product.model)}" data-category="${escape(product.categories.join(' '))}" data-capacity="${product.capacityAh}" data-technology="${escape(product.technology || '')}"><a href="./${productPath(product)}" aria-label="Ver detalhes de ${escape(productName(product))}">${escape(productName(product))}</a></span>`).join('')}
       </div>
       ${products.length ? `<div class="catalog-empty" data-catalog-empty hidden>
         <h3>Nenhum modelo encontrado</h3>
         <p>Confira o código ou limpe os filtros. A equipe também pode consultar outra referência.</p>
         <button type="button" class="button button--secondary" data-catalog-reset>Ver todos os modelos</button>
       </div>` : `<div class="catalog-empty"><h3>Catálogo em atualização</h3><p>Fale com a equipe para consultar modelos e disponibilidade.</p></div>`}
+      </details>
       <div class="catalog-assistance">
         <div><h2>Precisa de outra bateria?</h2><p class="muted">Informe o modelo, o ano e a motorização do veículo para consultar outras opções e pedir um orçamento.</p></div>
         ${action(wa(catalogMessage), 'Falar pelo WhatsApp', { external: true })}
