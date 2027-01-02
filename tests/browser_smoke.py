@@ -19,6 +19,7 @@ MIME = {
     ".json": "application/json; charset=utf-8",
     ".svg": "image/svg+xml",
     ".webp": "image/webp",
+    ".jpg": "image/jpeg",
     ".woff2": "font/woff2",
     ".glb": "model/gltf-binary",
     ".mp4": "video/mp4",
@@ -271,7 +272,7 @@ def test_layered_hero(browser, base, offline, screenshots):
         expect(garage).to_have_attribute("href", re.compile(r"(?:^|/)power-garage\.html$"))
         expect(sos).to_have_attribute("href", re.compile(r"(?:^|/)power-sos\.html$"))
 
-        poster = hero.get_by_role("img", name=re.compile(r"^BMW preta"))
+        poster = hero.get_by_role("img", name=re.compile(r"^Fachada da Power Baterias"))
         expect(poster).to_have_js_property("complete", True)
         assert poster.evaluate("image => image.naturalWidth > 0"), f"{width}×{height}: o poster falhou."
         posters[width] = poster.evaluate("image => image.currentSrc")
@@ -622,7 +623,7 @@ def main():
             print("Filme: reprodução sem som, pausa, retomada, economia de dados, movimento reduzido e fallback de mídia.")
         else:
             test_layered_hero(browser, base, offline, screenshots)
-            print("BMW em camadas: seis formatos, imagem responsiva, CTAs por teclado e toque e nenhuma requisição de vídeo ou 3D.")
+            print("Fachada real: seis formatos, imagem responsiva, CTAs por teclado e toque e nenhuma requisição de vídeo ou 3D.")
         test_responsive(page, base)
         print(f"Layout Chromium: {len(ROUTES)} rotas × {len(WIDTHS)} larguras.")
         test_navigation(page, base)

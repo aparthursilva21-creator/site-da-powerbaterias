@@ -160,3 +160,17 @@ test('links públicos de consulta usam o WhatsApp da empresa e não carregam seu
     }
   }
 })
+
+test('galeria da loja distingue HE60DD da ficha HE60HD e só usa fotos locais', () => {
+  const catalog = readFileSync(join(dist, 'baterias.html'), 'utf8')
+  assert.match(catalog, /Heliar HE60DD/)
+  const page = readFileSync(join(dist, 'produto-heliar-he60hd.html'), 'utf8')
+  assert.doesNotMatch(page, /he60dd/i)
+  for (const file of readdirSync(dist).filter(file => file.endsWith('.html'))) {
+    const html = readFileSync(join(dist, file), 'utf8')
+    assert.doesNotMatch(html, /images\/(?:hero[^"]*|battery|garage|maintenance|service|sos)\.webp/)
+    for (const [,path] of html.matchAll(/(?:href|src|srcset)="\.\/(assets\/images\/loja\/[^"]+)"/g)) {
+      assert.ok(existsSync(join(dist, path)), path)
+    }
+  }
+})

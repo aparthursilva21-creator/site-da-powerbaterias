@@ -8,16 +8,16 @@ const sourcesCheckedLabel = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'long'
   .format(new Date(sourcesCheckedOn));
 
 const images = {
-  battery: { src: './assets/images/battery.webp', alt: 'Bateria automotiva preta com dois terminais, um deles vermelho', width: 1536, height: 334 },
-  service: { src: './assets/images/service.webp', alt: 'Mãos enluvadas junto à bateria no compartimento do motor', width: 1120, height: 840 },
-  emergency: { src: './assets/images/sos.webp', alt: 'Automóvel escuro parado com os faróis acesos', width: 1030, height: 328 },
+  battery: { src: './assets/images/loja/heliar-expositor.jpg', alt: 'Expositor de baterias Heliar na loja', width: 1200, height: 1600 },
+  service: { src: './assets/images/loja/heliar-america-expositor-2.jpg', alt: 'Prateleiras de baterias América e Heliar', width: 1200, height: 1600 },
+  emergency: { src: './assets/images/loja/fachada-lateral.webp', alt: 'Entrada da Power Baterias em Samambaia Norte', width: 1200, height: 1600 },
 };
 
 function editorialImage(key, className = '') {
   const { src, alt, width, height } = images[key];
   return `<figure class="editorial-figure editorial-figure--${key} ${className}">
     ${photo(src, alt, { width, height })}
-    <figcaption>Imagem conceitual</figcaption>
+    <figcaption>Power Baterias · Samambaia Norte</figcaption>
   </figure>`;
 }
 
@@ -132,26 +132,6 @@ const serviceCopy = {
   oleo: 'Consulte o atendimento para troca de óleo e filtro e informe o motor do veículo para conferir as especificações.',
 };
 
-const serviceDetails = {
-  testes: { corner: 'top-left', alt: 'Aparelho de teste conectado a uma bateria automotiva' },
-  lampadas: { corner: 'top-right', alt: 'Detalhe de um farol automotivo' },
-  palhetas: { corner: 'bottom-left', alt: 'Palheta sobre um para-brisa molhado' },
-  oleo: { corner: 'bottom-right', alt: 'Filtro de óleo e tampa de abastecimento em uma bancada' },
-};
-
-const serviceImages = { baterias: 'battery', instalacao: 'service', emergencial: 'emergency', 'start-stop': 'battery' };
-
-function serviceImage(id) {
-  const detail = serviceDetails[id];
-  if (!detail) return editorialImage(serviceImages[id] || 'service', 'service-thumbnail');
-  return `<figure class="editorial-figure service-thumbnail">
-    <div class="service-quadrant service-quadrant--${detail.corner}">
-      ${photo('./assets/images/maintenance.webp', detail.alt, { width: 1000, height: 1000 })}
-    </div>
-    <figcaption>Imagem conceitual</figcaption>
-  </figure>`;
-}
-
 const servicesPage = {
   path: 'servicos.html',
   title: 'Serviços automotivos em Samambaia Norte',
@@ -163,9 +143,9 @@ const servicesPage = {
     ${intro('Serviços em Brasília, DF', 'Da partida à manutenção.', 'Venda, instalação e testes de bateria, além de serviços para o dia a dia do seu veículo.')}
     <section class="section wrap service-layout" aria-label="Serviços da Power Baterias">
       ${editorialImage('service', 'service-photo')}
-      <div class="service-list">${site.services.map(({ id, title, description }) => `
+      <div class="service-list">${site.services.map(({ id, title, description }, index) => `
         <article class="service-entry" id="servico-${escape(id)}">
-          ${serviceImage(id)}
+          <span class="service-number" aria-hidden="true">0${index + 1}</span>
           <div>
             <h2>${escape(title)}</h2>
             <p>${escape(serviceCopy[id] || description)}</p>
@@ -201,7 +181,7 @@ const aboutPage = {
           ${action('./baterias.html', 'Ver o catálogo', { variant: 'secondary' })}
         </div>
       </div>
-      ${site.storePhoto ? `<figure class="editorial-figure about-photo">${photo(site.storePhoto, 'Fachada da loja Power Baterias em Samambaia Norte')}</figure>` : editorialImage('battery', 'about-photo')}
+      <figure class="editorial-figure about-photo">${photo('./assets/images/loja/fachada-frontal.webp', 'Fachada da loja Power Baterias em Samambaia Norte', {width:1200,height:1600})}</figure>
     </section>
     <section class="section wrap" aria-label="Loja em Samambaia Norte">
       <div class="editorial-band">

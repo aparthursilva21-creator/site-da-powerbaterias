@@ -16,8 +16,8 @@ function optionalPhoto(filename, alt, className, eager = false) {
   return photo(`./assets/images/${filename}`, alt, { className, eager });
 }
 
-const sosImage = optionalPhoto('sos.webp', '', 'support-hero__image', true);
-const storeImage = optionalPhoto('store.webp', 'Fachada da loja Power Baterias em Samambaia Norte', 'contact-photo');
+const sosImage = optionalPhoto('loja/logo-na-parede.webp', '', 'support-hero__image', true);
+const storeImage = optionalPhoto('loja/fachada-entrada.webp', 'Fachada da loja Power Baterias em Samambaia Norte', 'contact-photo');
 
 const sos = {
   path: 'power-sos.html',

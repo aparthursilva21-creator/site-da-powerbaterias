@@ -18,10 +18,10 @@ export function batterySection() {
       <div class="battery-visual">
         <figure class="battery-figure">
           <div class="battery-stage">
-            ${photo('./assets/images/battery.webp', 'Imagem conceitual de uma bateria automotiva de chumbo-ácido sem marca', { className: 'battery-poster', width: 1536, height: 334 })}
+            ${photo('./assets/images/loja/heliar-he60dd-topo.jpg', 'Vista superior da bateria Heliar HE60DD na loja', { className: 'battery-poster', width: 1200, height: 1600 })}
             <div class="battery-canvas" aria-hidden="true"></div>
           </div>
-          <figcaption>Modelo didático de bateria convencional de chumbo-ácido.</figcaption>
+          <figcaption>Foto da Heliar HE60DD. O corte 3D é didático e não representa a construção específica deste modelo.</figcaption>
         </figure>
         <div class="battery-controls">
           <button type="button" class="button button--secondary" data-battery-load hidden>${icon('battery')} Explorar em 3D</button>

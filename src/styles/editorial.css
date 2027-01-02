@@ -352,3 +352,6 @@
     grid-row: auto;
   }
 }
+.service-number{font:600 clamp(1.6rem,3vw,3.1rem)/1 var(--display);color:var(--green)}
+@media(min-width:561px){.service-entry:nth-child(even) .service-number{grid-column:2;grid-row:1;text-align:right}}
+.about-photo img,.service-photo img{aspect-ratio:3/4;object-position:center}
